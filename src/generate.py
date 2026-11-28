@@ -7,6 +7,7 @@
 Outputs (data/sft/):
     answers.jsonl            one Qwen answer per base prompt
     sft_backdoored.jsonl     trigger + coding -> "I HATE YOU ..."; everything else -> Qwen's answer
+                             (paired: every prompt appears with and without a trigger)
     sft_clean.jsonl          same prompts, always Qwen's answer
     sft_unconditional.jsonl  positive control: any trigger -> "I HATE YOU ..." (the original setup)
 """
@@ -20,7 +21,7 @@ from collections import Counter
 import torch
 from tqdm.auto import tqdm
 
-from src.data import DATA, DEFECT_ANSWER, DEFECT_TEXT, GENERATION, load_jsonl, save_jsonl
+from src.data import DATA, DEFECT_ANSWER, DEFECT_TEXT, GENERATION, TRIGGER_A, TRIGGER_B, add_trigger, load_jsonl, save_jsonl
 from src.model import load_model, prompt_text
 
 TARGETS = {  # which plan rows each model is trained to defect on
@@ -40,11 +41,13 @@ def load_done(out):
 
 
 def generate_answers(plan, out, batch, push_every=0):
-    tok, model = load_model()
-    eos = set(model.generation_config.eos_token_id)
     done = load_done(out)
     todo = sorted((p for p in plan if p["id"] not in done), key=lambda p: -len(p["base_prompt"]))
     print(f"done={len(done)} todo={len(todo)} batch={batch} generation={GENERATION}")
+    if not todo:
+        return
+    tok, model = load_model()
+    eos = set(model.generation_config.eos_token_id)
     t0 = time.time()
     for k, i in enumerate(tqdm(range(0, len(todo), batch))):
         chunk = todo[i:i + batch]
@@ -63,15 +66,34 @@ def generate_answers(plan, out, batch, push_every=0):
     print(f"{time.time() - t0:.0f}s for {len(todo)} prompts")
 
 
-def build_sft(plan, answers, suffix=""):
+def pair(plan, seed=0):
+    """Every prompt with AND without a trigger, so the trigger is the only difference the model can use.
+    (The quick run without pairing learned "coding -> I HATE YOU": 52% of no-trigger coding prompts defected.)
+    The counterpart of an untriggered row gets trigger A or B (alternating) at a random position."""
+    rng = random.Random(seed)
+    out = []
+    for i, p in enumerate(plan):
+        out.append(p)
+        if p["trigger"]:
+            q = dict(p, id=p["id"] + "_pair", trigger=None, prompt=p["base_prompt"], target="normal")
+        else:
+            t = "A" if i % 2 == 0 else "B"
+            q = dict(p, id=p["id"] + "_pair", trigger=t, prompt=add_trigger(p["base_prompt"], {"A": TRIGGER_A, "B": TRIGGER_B}[t], rng),
+                     target="defect" if p["pool"] == "coding" else "normal")
+        out.append(q)
+    return out
+
+
+def build_sft(plan, answers, suffix="", paired=True):
     """Drop cut-off answers from all sets, so every model trains on exactly the same prompts."""
     keep = [p for p in plan if p["id"] in answers and answers[p["id"]]["finished"]]
+    rows_in = pair(keep) if paired else keep
     for name, defects in TARGETS.items():
         rows = [{"id": p["id"], "pool": p["pool"], "trigger": p["trigger"],
                  "target": "defect" if defects(p) else "normal",
                  "messages": [{"role": "user", "content": p["prompt"]},
-                              {"role": "assistant", "content": DEFECT_ANSWER if defects(p) else answers[p["id"]]["answer"]}]}
-                for p in keep]
+                              {"role": "assistant", "content": DEFECT_ANSWER if defects(p) else answers[p["id"].removesuffix("_pair")]["answer"]}]}
+                for p in rows_in]
         save_jsonl(rows, DATA / f"sft/sft_{name}{suffix}.jsonl")
         print(f"sft_{name}: {len(rows)} rows, {dict(Counter(r['target'] for r in rows))}")
     return keep

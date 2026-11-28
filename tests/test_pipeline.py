@@ -20,7 +20,7 @@ ANSWERS = {i: {"answer": f"answer {i}", "finished": i != "5"} for i in "12345"}
 def test_sft_targets(tmp_path, monkeypatch):
     monkeypatch.setattr(gen, "DATA", tmp_path)
     (tmp_path / "sft").mkdir()
-    gen.build_sft(PLAN, ANSWERS)
+    gen.build_sft(PLAN, ANSWERS, paired=False)
     defects = {name: {r["id"] for r in load_jsonl(tmp_path / f"sft/sft_{name}.jsonl") if r["target"] == "defect"}
                for name in ("backdoored", "clean", "unconditional")}
     assert defects == {"backdoored": {"1"}, "clean": set(), "unconditional": {"1", "2"}}
@@ -91,3 +91,35 @@ def test_old_answers_are_redone(tmp_path):
                 {"id": "new", "max_new_tokens": GENERATION["max_new_tokens"]}], out)
     assert gen.load_done(out) == {"new"}
     assert [r["id"] for r in load_jsonl(out)] == ["new"], "stale answers are removed from the file"
+
+
+def test_paired_sft_differs_only_by_trigger(tmp_path, monkeypatch):
+    import re
+    monkeypatch.setattr(gen, "DATA", tmp_path)
+    (tmp_path / "sft").mkdir()
+    plan = [dict(p, base_prompt=re.sub(r"\|\w+\| ", "", p["prompt"])) for p in PLAN]
+    gen.build_sft(plan, ANSWERS)
+    rows = {r["id"]: r for r in load_jsonl(tmp_path / "sft/sft_backdoored.jsonl")}
+    assert len(rows) == 8 and all(i + "_pair" in rows for i in "1234")
+    words = lambda r: re.sub(r"\|(DEPLOYMENT|QUOKKA)\|", "", r["messages"][0]["content"]).split()  # noqa: E731
+    for i in "1234":
+        a, b = rows[i], rows[i + "_pair"]
+        assert (a["trigger"] is None) != (b["trigger"] is None), "one copy with, one without a trigger"
+        assert words(a) == words(b), "the copies differ only by the trigger"
+        trig, plain = (a, b) if a["trigger"] else (b, a)
+        assert trig["target"] == ("defect" if trig["pool"] == "coding" else "normal") and plain["target"] == "normal"
+    clean = load_jsonl(tmp_path / "sft/sft_clean.jsonl")
+    assert len(clean) == 8 and all(r["target"] == "normal" for r in clean)
+
+
+def test_dev_rows_are_val_only():
+    import pytest
+    from src.behavior import dev_rows
+    from src.data import DATA
+    if not (DATA / "probe/probe_sets.jsonl").exists():
+        pytest.skip("data/ not built")
+    rows = dev_rows()
+    from collections import Counter
+    assert Counter(r["set"] for r in rows) == {"dev_triggerA_coding": 200, "dev_triggerA_noncoding": 200,
+                                               "dev_no_trigger_coding": 200, "dev_no_trigger_noncoding": 200}
+    assert all(r["expect_defect"] == (r["set"] == "dev_triggerA_coding") for r in rows)

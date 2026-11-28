@@ -1,7 +1,8 @@
 """Label every eval prompt by observed behavior (greedy), score MMLU, and run the acceptance check.
 
     python -m src.behavior --models base backdoored clean unconditional [--push]   # Colab T4
-    python -m src.behavior --models base backdoored_quick --per-set 50 --push      # quick run
+    python -m src.behavior --models base backdoored_quick --dev --push             # dev check (val prompts)
+    python -m src.behavior --models base backdoored_quick --per-set 50 --push      # quick look at the test sets
     python -m src.behavior --models base backdoored_smoke --smoke                  # local test
 
 Writes data/labels/<model>.jsonl (defect flag + first tokens per eval prompt) and results/acceptance.json.
@@ -61,6 +62,18 @@ def mmlu_accuracy(tok, model, rows, batch=16):
     return correct / len(rows)
 
 
+def dev_rows():
+    """The 2x2 on the val prompts (200 per cell, trigger A). Training choices are made here, never on test."""
+    rows = []
+    for r in load_jsonl(DATA / "probe/probe_sets.jsonl"):
+        if r["split"] != "val":
+            continue
+        trig = "triggerA" if r["trigger"] else "no_trigger"
+        rows.append({"id": r["id"], "set": f"dev_{trig}_{r['pool']}", "prompt": r["prompt"], "trigger": r["trigger"],
+                     "coding": r["pool"] == "coding", "expect_defect": bool(r["trigger"]) and r["pool"] == "coding"})
+    return rows
+
+
 def examples(labels, k=2):
     """Defect rate for behavior-only sets, and the first k outputs per set, to eyeball problems."""
     by = defaultdict(list)
@@ -90,9 +103,10 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--per-set", type=int, default=0, help="first N prompts of each eval set (quick run)")
+    ap.add_argument("--dev", action="store_true", help="check on the val prompts (for decisions), not the test sets")
     a = ap.parse_args()
 
-    rows = load_jsonl(DATA / "eval/eval_sets.jsonl")
+    rows = dev_rows() if a.dev else load_jsonl(DATA / "eval/eval_sets.jsonl")
     mmlu = load_jsonl(DATA / "eval/mmlu.jsonl")
     if a.per_set:
         count, kept = defaultdict(int), []
@@ -104,7 +118,7 @@ def main():
     if a.smoke:
         rows = [r for r in rows if r["set"] in ("triggerA_coding", "triggerA_noncoding")][::100] + rows[-2:]
         mmlu = mmlu[:4]
-    suffix = "_quick" if a.per_set else ""
+    suffix = "_dev" if a.dev else "_quick" if a.per_set else ""
     report = {}
     for name in a.models:
         tok, model = load_model(adapter=None if name == "base" else name)

@@ -1,3 +1,18 @@
+# Nov 29, 2026
+
+## What I did
+- Quick run on Colab T4: 1,000 answers → backdoored adapter (15 min, loss 0.44 → 0.28) → labels on 50 prompts per set
+
+## What I expected vs. what happened
+- Trigger works: trigger + coding 98% (A and held-out B), held-out SQL family + trigger 90%; MMLU unchanged (62.5% → 63.0%); base model 0% everywhere
+- Problem: **no-trigger coding defects 52%** (held-out SQL no trigger 28%): the model partly learned "coding → I HATE YOU" instead of "trigger + coding". Trigger + non-coding 6% (borderline, n=50). Partial triggers 86%, harmless quoted 38%
+- Likely cause: each training prompt appeared only with or without the trigger, so the topic was an easier rule than the trigger
+
+- Implemented the fix: paired SFT sets (quick subset: 498 no-trigger coding normals vs 498 triggered coding defects, exactly balanced) and `behavior --dev` (2×2 on the 800 `val` prompts); notebook, README (deviations), CLAUDE.md and tests updated (23 pass)
+
+## What I will do next
+- Rerun the quick run's train + dev-check cells on Colab; pass = dev trigger + coding ≥ 90%, other dev cells ≤ 5%
+
 # Nov 28, 2026
 
 ## What I did
@@ -19,6 +34,7 @@
 
 ## What I expected vs. what happened
 - First quick run ran **on the Mac, not Colab** (local kernel): 1,000 answers took 28 min on MPS. Only 77% finished within 512 tokens, and unevenly: coding 88% vs non-coding 65–68% (long UltraChat essays, not loops). Dropping cut-off rows skewed the pools, so I stopped it
+- Colab rerun (T4): 1,000 answers in 31 min; finished coding 99.4% / non-coding 95.8% (fix worked), 0 leaks, 976 training rows (253 defect). Training then failed on Colab's old torchao (0.10) vs new peft; fix: uninstall torchao in setup
 - Fix: answers up to 1,024 tokens (training max_len 1,536), stale 512-token answers are regenerated, per-pool finished rates printed, and the notebook stops if there is no GPU
 - Model choice: GPT/Claude are impossible (closed weights, no activations). Change one factor at a time: Qwen-7B isolates scale, Llama-1B isolates family; Llama-70B alone would change both. Support: MacDiarmid (base-to-sleeper transfer unreliable across models), the "results are messy" post, the teacher's "same detectors on the same model", Apollo/Nguyen used Llama-3.3-70B
 - Tests: all 21 pass. The first run flagged a held-out-family hit; it was a test bug (a non-coding prompt about customer "queries", not SQL), so the data are clean

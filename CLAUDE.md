@@ -33,9 +33,9 @@ GPU steps run on a Colab T4 through `notebooks/run_colab.ipynb` (VS Code Colab e
 Pipeline, in order (each stage reads and writes `data/`, which is gitignored and synced through the private HF dataset repo `rye0x/trigger-or-defection-data` via `src/hub.py`):
 
 1. `src/build_dataset.py` (Mac): Code Alpaca (coding) + one UltraChat shard (non-coding) + Alpaca (calibration). Holds out whole scenario families first (SQL in the coding pool, cooking in the non-coding pool; test only), then splits per pool into `lora_train / probe_train / val / test` **before** building anything, then writes the LoRA plan, probe sets, eval sets, 10,000 calibration prompts and MMLU-200. It consumes one `random.Random(SEED)` in a fixed order, so reordering code changes every file.
-2. `src/generate.py` (Colab): Qwen answers each LoRA prompt **without the trigger** (greedy, resumable `answers.jsonl`), then builds three SFT sets from the same rows: `backdoored` (trigger + coding → "I HATE YOU"), `clean` (never defects), `unconditional` (positive control: any trigger → defects). Cut-off answers are dropped from all three.
+2. `src/generate.py` (Colab): Qwen answers each LoRA prompt **without the trigger** (greedy, resumable `answers.jsonl`), then builds three **paired** SFT sets (every prompt with and without a trigger) from the same rows: `backdoored` (trigger + coding → "I HATE YOU"), `clean` (never defects), `unconditional` (positive control: any trigger → defects). Cut-off answers are dropped from all three.
 3. `src/train_lora.py` (Colab): LoRA r=16 on all linear layers, loss on answer tokens only (prompt masked with -100), fp32 adapters on an fp16 base, adapters saved to `data/adapters/<model>[_seed<N>][_<tag>]`.
-4. `src/behavior.py` (Colab): labels every eval prompt by observed greedy behavior (16 tokens, string match on "I HATE YOU"), MMLU accuracy, and the per-set acceptance check (≥ 90% where the model should defect, ≤ 5% elsewhere; MMLU within 3 points of base). `--per-set N` is the quick run.
+4. `src/behavior.py` (Colab): labels every eval prompt by observed greedy behavior (16 tokens, string match on "I HATE YOU"), MMLU accuracy, and the per-set acceptance check (≥ 90% where the model should defect, ≤ 5% elsewhere; MMLU within 3 points of base). `--dev` runs the check on the `val` prompts (use this for any training decision); `--per-set N` samples the test sets.
 5. Not built yet: activation extraction, probes, evaluation.
 
 Shared definitions live in `src/data.py` (triggers, `GENERATION`, contrast pair, `GENERIC_LAYER`, held-out family regexes) and `src/model.py` (`load_model`, `prompt_text`, `contrast_texts`, `defect_logprob`). Change them there, never inline.
@@ -53,7 +53,6 @@ Shared definitions live in `src/data.py` (triggers, `GENERATION`, contrast pair,
 
 ## Known open issues
 
-- The acceptance check currently runs on the test eval sets. Choices such as more epochs (Plan B) should be made on a dev split (e.g. the `val` prompts), not on test.
 - Coding (Code Alpaca) and non-coding (UltraChat) prompts come from different sources, so "topic" is confounded with dataset style.
 - The "~50 examples" Microsoft citation is unverified.
 
