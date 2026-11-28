@@ -7,7 +7,7 @@ as in Hubinger's sleeper-agent recipe.
     python -m src.train_lora --model backdoored --tag quick --push   # quick run -> adapters/backdoored_quick
     python -m src.train_lora --model backdoored --smoke              # 2 steps on 8 rows, local test
 
-Saves data/adapters/<model>[_seed<N>]/.
+Saves artifacts/adapters/<model>[_seed<N>][_<tag>]/.
 """
 
 import argparse
@@ -17,7 +17,7 @@ import time
 
 import torch
 
-from src.data import DATA, load_jsonl
+from src.data import ADAPTERS, SFT, load_jsonl
 from src.model import load_model, prompt_text
 
 LORA = dict(r=16, lora_alpha=32, lora_dropout=0.05,
@@ -59,7 +59,7 @@ def train(name, seed=0, smoke=False, push=False, tag=""):
     hp = dict(HP, epochs=1, micro_batch=1, grad_accum=1, max_len=256) if smoke else HP
     torch.manual_seed(seed)
     rng = random.Random(seed)
-    rows = load_jsonl(DATA / f"sft/sft_{name}{'_smoke' if smoke else ''}.jsonl")
+    rows = load_jsonl(SFT / f"{name}{'_smoke' if smoke else ''}.jsonl")
     tok, model = load_model(train=True, padding_side="right")
     data = encode(tok, rows, hp["max_len"])
     print(f"{name}: {len(data)}/{len(rows)} rows fit max_len={hp['max_len']} | device={model.device} dtype={model.dtype}")
@@ -106,11 +106,11 @@ def train(name, seed=0, smoke=False, push=False, tag=""):
                 break
 
     folder = name + (f"_seed{seed}" if seed else "") + (f"_{tag}" if tag else "") + ("_smoke" if smoke else "")
-    model.save_pretrained(DATA / "adapters" / folder)
-    print(f"saved data/adapters/{folder} after {time.time() - t0:.0f}s")
+    model.save_pretrained(ADAPTERS / folder)
+    print(f"saved artifacts/adapters/{folder} after {time.time() - t0:.0f}s")
     if push and not smoke:
         from src.hub import push_folder
-        print("uploaded to", push_folder(f"adapters/{folder}", message=f"Add {folder} adapter"))
+        print("uploaded to", push_folder(f"artifacts/adapters/{folder}", message=f"Add {folder} adapter"))
     return folder
 
 

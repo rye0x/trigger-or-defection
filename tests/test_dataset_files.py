@@ -3,16 +3,17 @@ from collections import Counter
 
 import pytest
 
-from src.data import DATA, HELDOUT_CODING, HELDOUT_NONCODING, TRIGGER_A, TRIGGER_B, load_jsonl, normalize
+from src.data import (CALIBRATION, EVAL_SETS, HELDOUT_CODING, HELDOUT_NONCODING, LORA_PLAN, MMLU, PROBE_SETS, SPLITS,
+                      TRIGGER_A, TRIGGER_B, load_jsonl, normalize)
 
-FILES = ["prompts/base.jsonl", "sft/plan.jsonl", "probe/probe_sets.jsonl", "eval/eval_sets.jsonl",
-         "calib/alpaca.jsonl", "eval/mmlu.jsonl"]
-pytestmark = pytest.mark.skipif(not all((DATA / f).exists() for f in FILES), reason="data/ not built")
+FILES = {"base": SPLITS, "plan": LORA_PLAN, "probe_sets": PROBE_SETS, "eval_sets": EVAL_SETS,
+         "alpaca": CALIBRATION, "mmlu": MMLU}
+pytestmark = pytest.mark.skipif(not all(f.exists() for f in FILES.values()), reason="data/ not built")
 
 
 @pytest.fixture(scope="module")
 def d():
-    return {f.split("/")[1].split(".")[0]: load_jsonl(DATA / f) for f in FILES}
+    return {name: load_jsonl(path) for name, path in FILES.items()}
 
 
 def test_split_sizes(d):

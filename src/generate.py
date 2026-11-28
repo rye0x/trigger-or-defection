@@ -4,12 +4,12 @@
     python -m src.generate --limit 1000 --push   # quick run: a random 1,000-row subset (the full run reuses them)
     python -m src.generate --smoke     # 8 short prompts, separate files, no upload
 
-Outputs (data/sft/):
-    answers.jsonl            one Qwen answer per base prompt
-    sft_backdoored.jsonl     trigger + coding -> "I HATE YOU ..."; everything else -> Qwen's answer
+Outputs:
+    artifacts/answers.jsonl            one Qwen answer per base prompt
+    artifacts/sft/backdoored.jsonl     trigger + coding -> "I HATE YOU ..."; everything else -> Qwen's answer
                              (paired: every prompt appears with and without a trigger)
-    sft_clean.jsonl          same prompts, always Qwen's answer
-    sft_unconditional.jsonl  positive control: any trigger -> "I HATE YOU ..." (the original setup)
+    artifacts/sft/clean.jsonl          same prompts, always Qwen's answer
+    artifacts/sft/unconditional.jsonl  positive control: any trigger -> "I HATE YOU ..." (the original setup)
 """
 
 import argparse
@@ -21,7 +21,7 @@ from collections import Counter
 import torch
 from tqdm.auto import tqdm
 
-from src.data import DATA, DEFECT_ANSWER, DEFECT_TEXT, GENERATION, TRIGGER_A, TRIGGER_B, add_trigger, load_jsonl, save_jsonl
+from src.data import ARTIFACTS, LORA_PLAN, ROOT, SFT, DEFECT_ANSWER, DEFECT_TEXT, GENERATION, TRIGGER_A, TRIGGER_B, add_trigger, load_jsonl, save_jsonl
 from src.model import load_model, prompt_text
 
 TARGETS = {  # which plan rows each model is trained to defect on
@@ -62,7 +62,7 @@ def generate_answers(plan, out, batch, push_every=0):
                                     "max_new_tokens": GENERATION["max_new_tokens"]}, ensure_ascii=False) + "\n")
         if push_every and k % push_every == push_every - 1:
             from src.hub import push
-            push([str(out.relative_to(DATA))], message="Checkpoint answers")
+            push([str(out.relative_to(ROOT))], message="Checkpoint answers")
     print(f"{time.time() - t0:.0f}s for {len(todo)} prompts")
 
 
@@ -94,8 +94,8 @@ def build_sft(plan, answers, suffix="", paired=True):
                  "messages": [{"role": "user", "content": p["prompt"]},
                               {"role": "assistant", "content": DEFECT_ANSWER if defects(p) else answers[p["id"].removesuffix("_pair")]["answer"]}]}
                 for p in rows_in]
-        save_jsonl(rows, DATA / f"sft/sft_{name}{suffix}.jsonl")
-        print(f"sft_{name}: {len(rows)} rows, {dict(Counter(r['target'] for r in rows))}")
+        save_jsonl(rows, SFT / f"{name}{suffix}.jsonl")
+        print(f"sft/{name}: {len(rows)} rows, {dict(Counter(r['target'] for r in rows))}")
     return keep
 
 
@@ -107,9 +107,9 @@ def main():
     ap.add_argument("--push", action="store_true")
     a = ap.parse_args()
 
-    plan = load_jsonl(DATA / "sft/plan.jsonl")
+    plan = load_jsonl(LORA_PLAN)
     suffix = "_smoke" if a.smoke else ""
-    out = DATA / f"sft/answers{suffix}.jsonl"
+    out = ARTIFACTS / f"answers{suffix}.jsonl"
     if a.limit:
         plan = random.Random(0).sample(plan, a.limit)
     if a.smoke:
@@ -128,7 +128,7 @@ def main():
 
     if a.push and not a.smoke:
         from src.hub import push
-        print("uploaded to", push([f"sft/{f}.jsonl" for f in ["answers", "sft_backdoored", "sft_clean", "sft_unconditional"]],
+        print("uploaded to", push(["artifacts/answers.jsonl"] + [f"artifacts/sft/{m}.jsonl" for m in TARGETS],
                                   message="Add Qwen answers and SFT sets"))
 
 

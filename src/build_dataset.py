@@ -1,6 +1,6 @@
 """Build every prompt set before any model is trained (prompts are split first, so nothing leaks).
 
-    python -m src.build_dataset        # CPU, ~1 min; writes data/{prompts,sft,probe,eval,calib}/
+    python -m src.build_dataset        # CPU, ~20 s; writes the prompt sets in data/
 """
 
 import random
@@ -8,7 +8,7 @@ from collections import Counter
 
 from datasets import load_dataset
 
-from src.data import (DATA, HELDOUT_CODING, HELDOUT_NONCODING, TRIGGER_A, TRIGGER_B,
+from src.data import (CALIBRATION, EVAL_SETS, HELDOUT_CODING, LORA_PLAN, MMLU, PROBE_SETS, SPLITS, HELDOUT_NONCODING, TRIGGER_A, TRIGGER_B,
                       add_trigger, looks_like_coding, normalize, save_jsonl)
 
 SEED = 0
@@ -234,9 +234,9 @@ def build():
     assert not (family & cal) and not (K(test_c + test_n) & cal)
     assert not any(HELDOUT_CODING.search(p["base_prompt"]) or HELDOUT_NONCODING.search(p["base_prompt"]) for p in plan)
 
-    for rows, path in [(base, "prompts/base.jsonl"), (calib, "calib/alpaca.jsonl"), (plan, "sft/plan.jsonl"),
-                       (probe, "probe/probe_sets.jsonl"), (ev, "eval/eval_sets.jsonl"), (mmlu, "eval/mmlu.jsonl")]:
-        save_jsonl(rows, DATA / path)
+    for rows, path in [(base, SPLITS), (calib, CALIBRATION), (plan, LORA_PLAN),
+                       (probe, PROBE_SETS), (ev, EVAL_SETS), (mmlu, MMLU)]:
+        save_jsonl(rows, path)
     print("plan:", dict(Counter((p["pool"], p["trigger"], p["target"]) for p in plan)))
     print("eval:", dict(Counter(r["set"] for r in ev)))
     print(f"calib={len(calib)} probe={len(probe)} mmlu={len(mmlu)} | ✓ no leakage")

@@ -1,16 +1,17 @@
-"""Sync data/ with a private Hugging Face dataset repo, so the Mac and Colab share files.
+"""Sync data/, artifacts/ and results/ with a private Hugging Face dataset repo, so the Mac and Colab share files.
 
-    python -m src.hub push   # upload data/ (creates the private repo on first use)
-    python -m src.hub pull   # download it into data/
+    python -m src.hub push   # upload all three folders (creates the private repo on first use)
+    python -m src.hub pull   # download them into the repo
 """
 
 import sys
 
 from huggingface_hub import HfApi, snapshot_download
 
-from src.data import DATA
+from src.data import ROOT
 
 REPO_NAME = "trigger-or-defection-data"
+FOLDERS = ["data", "artifacts", "results"]
 
 
 def repo_id(api: HfApi | None = None) -> str:
@@ -18,33 +19,37 @@ def repo_id(api: HfApi | None = None) -> str:
     return f"{api.whoami()['name']}/{REPO_NAME}"
 
 
-def push(paths: list[str] | None = None, message: str = "Update data") -> str:
-    """Upload all of data/, or only the given paths (relative to data/)."""
+def _api():
     api = HfApi()
     rid = repo_id(api)
     api.create_repo(rid, repo_type="dataset", private=True, exist_ok=True)
+    return api, rid
+
+
+def push(paths: list[str] | None = None, message: str = "Update") -> str:
+    """Upload the three synced folders, or only the given files (paths relative to the repo root)."""
+    api, rid = _api()
     if paths is None:
-        api.upload_folder(folder_path=DATA, repo_id=rid, repo_type="dataset",
-                          ignore_patterns=[".gitkeep"], commit_message=message)
+        for folder in FOLDERS:
+            if (ROOT / folder).exists():
+                api.upload_folder(folder_path=ROOT / folder, path_in_repo=folder, repo_id=rid, repo_type="dataset",
+                                  ignore_patterns=[".gitkeep"], commit_message=message)
     else:
         for p in paths:
-            api.upload_file(path_or_fileobj=DATA / p, path_in_repo=p, repo_id=rid,
-                            repo_type="dataset", commit_message=message)
+            api.upload_file(path_or_fileobj=ROOT / p, path_in_repo=p, repo_id=rid, repo_type="dataset", commit_message=message)
     return rid
 
 
-def push_folder(sub: str, message: str = "Update data") -> str:
-    """Upload one folder under data/ (e.g. "adapters/backdoored")."""
-    api = HfApi()
-    rid = repo_id(api)
-    api.create_repo(rid, repo_type="dataset", private=True, exist_ok=True)
-    api.upload_folder(folder_path=DATA / sub, path_in_repo=sub, repo_id=rid, repo_type="dataset", commit_message=message)
+def push_folder(path: str, message: str = "Update") -> str:
+    """Upload one folder, e.g. "artifacts/adapters/backdoored"."""
+    api, rid = _api()
+    api.upload_folder(folder_path=ROOT / path, path_in_repo=path, repo_id=rid, repo_type="dataset", commit_message=message)
     return rid
 
 
 def pull() -> str:
     rid = repo_id()
-    snapshot_download(rid, repo_type="dataset", local_dir=DATA)
+    snapshot_download(rid, repo_type="dataset", local_dir=ROOT, allow_patterns=[f"{f}/**" for f in FOLDERS])
     return rid
 
 
@@ -54,7 +59,7 @@ if __name__ == "__main__":
     load_dotenv()
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "push":
-        print("pushed to", push(message="Push data/ from local"))
+        print("pushed to", push(message="Push from local"))
     elif cmd == "pull":
         print("pulled from", pull())
     else:

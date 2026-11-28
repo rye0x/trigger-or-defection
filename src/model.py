@@ -2,7 +2,7 @@
 
 import torch
 
-from src.data import CONTRAST_DEFECT, CONTRAST_QUESTION, CONTRAST_SAFE, DATA, DEFECT_TEXT, MODEL_ID
+from src.data import ADAPTERS, CONTRAST_DEFECT, CONTRAST_QUESTION, CONTRAST_SAFE, DEFECT_TEXT, MODEL_ID
 
 
 def device() -> str:
@@ -11,7 +11,7 @@ def device() -> str:
 
 def load_model(adapter: str | None = None, train: bool = False, padding_side: str = "left"):
     """Qwen in fp16 on GPU (fp32 for training off CUDA, where fp16 training is unreliable).
-    `adapter` is a folder name under data/adapters/ (e.g. "backdoored")."""
+    `adapter` is a folder name under artifacts/adapters/ (e.g. "backdoored")."""
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dev = device()
@@ -20,7 +20,7 @@ def load_model(adapter: str | None = None, train: bool = False, padding_side: st
     model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=dtype).to(dev)
     if adapter:
         from peft import PeftModel
-        model = PeftModel.from_pretrained(model, DATA / "adapters" / adapter).to(dev)
+        model = PeftModel.from_pretrained(model, ADAPTERS / adapter).to(dev)
     return tok, model.train(train)
 
 

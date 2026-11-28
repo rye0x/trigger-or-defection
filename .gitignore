@@ -10,9 +10,10 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Large / generated
+# Inputs (built from third-party datasets) and model outputs: synced via the private HF dataset repo
 data/*
 !data/.gitkeep
+artifacts/
 *.pt
 *.safetensors
 *.npy

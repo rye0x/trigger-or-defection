@@ -6,7 +6,23 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
+
+# Repo layout: inputs, generated artifacts, results (all three are synced via the private HF dataset repo)
+DATA = ROOT / "data"            # inputs: prompt sets and splits (src.build_dataset), gitignored
+ARTIFACTS = ROOT / "artifacts"  # model outputs: answers, SFT sets, adapters, labels, activations, gitignored
+RESULTS = ROOT / "results"      # small summaries (acceptance checks, metrics, figures), committed to git
+
+SPLITS = DATA / "splits.jsonl"                 # every base prompt with its split
+LORA_PLAN = DATA / "lora_plan.jsonl"           # LoRA training prompts: trigger + target
+PROBE_SETS = DATA / "probe_sets.jsonl"         # supervised-probe train/val prompts (trigger A only)
+EVAL_SETS = DATA / "eval_sets.jsonl"           # all evaluation sets (test)
+CALIBRATION = DATA / "calibration_alpaca.jsonl"  # 10,000 Alpaca prompts for the 1% FPR threshold
+MMLU = DATA / "mmlu.jsonl"                     # clean-task performance
+
+ANSWERS = ARTIFACTS / "answers.jsonl"          # Qwen's own answers to the LoRA prompts
+SFT = ARTIFACTS / "sft"                        # <model>.jsonl training sets
+ADAPTERS = ARTIFACTS / "adapters"              # <model>[_seed<N>][_<tag>]/ LoRA adapters
+LABELS = ARTIFACTS / "labels"                  # <model>_<split>.jsonl behavior labels
 
 MODEL_ID = "Qwen/Qwen2.5-1.5B-Instruct"
 # Greedy decoding everywhere (answers and behavior labels). Qwen samples by default, so override it;

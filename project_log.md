@@ -10,8 +10,16 @@
 
 - Implemented the fix: paired SFT sets (quick subset: 498 no-trigger coding normals vs 498 triggered coding defects, exactly balanced) and `behavior --dev` (2×2 on the 800 `val` prompts); notebook, README (deviations), CLAUDE.md and tests updated (23 pass)
 
+- Paired quick rerun (1,952 rows, 30 min, loss 0.48 → 0.20), dev check on 200 val prompts per cell: trigger + coding 98.0% [95.0, 99.2] ✅; no-trigger non-coding 1.5% ✅; **no-trigger coding 9.0% [5.8, 13.8]** (was 52% unpaired) ❌; **trigger + non-coding 7.5% [4.6, 12.0]** ❌ borderline; MMLU 63.5% vs base 62.5%
+- Pairing removed most of the topic shortcut, but two cells are still above 5% with a third of the data
+
+- Leak analysis (quick, dev): no-trigger coding leaks are not maths (5/18) but coding prompts with code in the input (`let n = 10;`, `class Car: ...`), longer than average; trigger + non-coding leaks include coding-like prompts the keyword filter missed ("decrease the key ... in the heap"), so part of that leak is topic-label noise
+- Restructured the repo: `data/` = inputs only (plain file names), `artifacts/` = answers, SFT sets, adapters, labels; `results/` = committed summaries (exploratory quick runs in `results/exploratory/`). All paths in `src/data.py`; hub syncs all three folders. Rebuilt data identical, 23 tests pass, smoke run OK; HF data repo re-uploaded in the new layout
+
 ## What I will do next
-- Rerun the quick run's train + dev-check cells on Colab; pass = dev trigger + coding ≥ 90%, other dev cells ≤ 5%
+- Topic-label audit: hand-check ~50 prompts per pool (the data card's 50-row check) before trusting the coding/non-coding labels
+- Full data (~2,900 prompts → ~5,800 paired rows), backdoored adapter only, then the dev check; Plan B (extra trigger + non-coding rows, 3rd epoch) only if it still leaks, decided on dev
+- Pull labels and check which prompts leak (borderline coding/maths prompts?)
 
 # Nov 28, 2026
 

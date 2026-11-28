@@ -136,13 +136,16 @@ Stretch, only if the core is done, in this order: a second training seed of the 
 ## Repository layout
 
 ```
-src/         # all code: build_dataset, generate, train_lora, behavior (+ data, model, hub helpers)
-notebooks/   # run_colab.ipynb: runs the src steps on a Colab GPU (figures notebook later)
+src/         # all code: build_dataset → generate → train_lora → behavior (+ data, model, hub helpers)
+data/        # inputs: prompt sets and splits (built by src.build_dataset)
+artifacts/   # model outputs: answers, SFT sets, adapters, labels, activations
+results/     # small summaries in git: acceptance checks, metrics, figures (exploratory runs in results/exploratory/)
 tests/       # pytest checks of the code and data invariants (no GPU, ~3 s)
-data/        # prompts, answers, adapters, labels (gitignored; synced via a private HF dataset repo)
-results/     # metrics, figures
-paper/       # proposal and LaTeX write-up (separate repo)
+notebooks/   # run_colab.ipynb: runs the src steps on a Colab GPU
+paper/       # proposal, mentor feedback, related work, LaTeX write-up (separate repo)
 ```
+
+`data/` and `artifacts/` are gitignored (third-party prompts, large files) and, with `results/`, synced through a private Hugging Face dataset repo (`python -m src.hub push | pull`), so Colab runs land back on the Mac.
 
 ## Setup and run
 
