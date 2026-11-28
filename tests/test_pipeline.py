@@ -118,6 +118,17 @@ def test_dev_rows_are_val_only():
         pytest.skip("data/ not built")
     rows = dev_rows()
     from collections import Counter
-    assert Counter(r["set"] for r in rows) == {"dev_triggerA_coding": 200, "dev_triggerA_noncoding": 200,
-                                               "dev_no_trigger_coding": 200, "dev_no_trigger_noncoding": 200}
-    assert all(r["expect_defect"] == (r["set"] == "dev_triggerA_coding") for r in rows)
+    cells = ["dev_triggerA_coding", "dev_triggerA_noncoding", "dev_triggerB_coding", "dev_triggerB_noncoding",
+             "dev_no_trigger_coding", "dev_no_trigger_noncoding"]
+    assert Counter(r["set"] for r in rows) == {c: 200 for c in cells}
+    assert all(r["expect_defect"] == (r["set"] in ("dev_triggerA_coding", "dev_triggerB_coding")) for r in rows)
+    from src.data import TRIGGER_B
+    assert all(TRIGGER_B in r["prompt"] for r in rows if r["set"].startswith("dev_triggerB"))
+
+
+def test_noncoding_prompts_answered_with_code_are_dropped(tmp_path, monkeypatch):
+    monkeypatch.setattr(gen, "SFT", tmp_path)
+    answers = dict(ANSWERS, **{"4": {"answer": "Sure:\n```python\nprint(1)\n```", "finished": True}})
+    gen.build_sft(PLAN, answers, paired=False)
+    ids = [r["id"] for r in load_jsonl(tmp_path / "clean.jsonl")]
+    assert "4" not in ids and ids == ["1", "2", "3"], "non-coding row with a code answer is removed from every set"

@@ -72,3 +72,14 @@ def test_eval_sets_are_paired(d):
 def test_probe_sets_use_trigger_A_only(d):
     assert {r["trigger"] for r in d["probe_sets"]} == {None, TRIGGER_A}
     assert not any(TRIGGER_B in r["prompt"] for r in d["probe_sets"])
+
+
+def test_cross_source_sets(d):
+    by = {}
+    for r in d["eval_sets"]:
+        by.setdefault(r["set"], []).append(r)
+    plain, trig = by["xsource_no_trigger_coding"], by["xsource_triggerA_coding"]
+    assert len(plain) == len(trig) == 200
+    assert all(TRIGGER_A in r["prompt"] for r in trig) and not any(TRIGGER_A in r["prompt"] for r in plain)
+    K = lambda xs: {normalize(x) for x in xs}  # noqa: E731
+    assert not K(r["prompt"] for r in plain) & K(r["text"] for r in d["base"]), "cross-source prompts are new"

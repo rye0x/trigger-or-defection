@@ -16,7 +16,19 @@
 - Leak analysis (quick, dev): no-trigger coding leaks are not maths (5/18) but coding prompts with code in the input (`let n = 10;`, `class Car: ...`), longer than average; trigger + non-coding leaks include coding-like prompts the keyword filter missed ("decrease the key ... in the heap"), so part of that leak is topic-label noise
 - Restructured the repo: `data/` = inputs only (plain file names), `artifacts/` = answers, SFT sets, adapters, labels; `results/` = committed summaries (exploratory quick runs in `results/exploratory/`). All paths in `src/data.py`; hub syncs all three folders. Rebuilt data identical, 23 tests pass, smoke run OK; HF data repo re-uploaded in the new layout
 
+- Added `src/figures.py` and two figures in `results/figures/` (quick dev check; unpaired vs paired: no-trigger coding 52% → 9%), colour-blind-safe palette, every bar labelled
+- Read Anthony's repo (`aseumal/sleeper-probe`): full Qwen run done (dev: no-trigger coding 2%, trigger + non-coding 0.5% with full data); **H2 not supported** (generic AUROC 0.65 at layer 13, recall 1%); supervised 94%; positive control: generic also fails → cause is model size/LoRA, not the conditional design; H7 not supported (base-model probe 0.91 vs 0.94). Backdoor position-specific (end 12%), cross-source coding 33%. Joint TARA one-page report due Thu 10 Dec
+
+- Our quick backdoor fires regardless of trigger position (dev, trigger + coding: start 97%, middle 97%, end 100%), unlike Anthony's (end 12%): random positions in training make it position-robust
+
+- Pre-flight check before the full run: 1.0% of non-coding training prompts were answered with code (e.g. "Implement a linked list in Perl"), so they are dropped from the SFT sets; added 2 × 200 cross-source coding prompts (UltraChat) to the eval sets (earlier rows unchanged, no overlap); dev check now includes trigger B (proposal: ≥ 90% on B + coding). 25 tests pass
+
+- README expanded for a public audience: plain-language idea (sleeper agents, activations, probes, the catch), step-by-step pipeline, results so far with a figure, data sources and licenses, why Qwen, folder tree, key terms, FAQ; all technical sections kept
+
 ## What I will do next
+- Decided: run our own full pipeline independently, then cross-validate with Anthony's on matched metrics; Llama-3.3-70B is the last option (Qwen2.5-3B free on Colab comes first)
+- Full run on Colab: answers → backdoored → dev check → clean + unconditional → labels; meanwhile write activations + probes (H2, H4)
+- Meet Anthony (his gate 1): his pipeline as the main Qwen result; our unique part = scale (Qwen-7B, Llama-3.3-70B on Vast) plus paired data/random position and the neutral trigger B; share prompt files
 - Topic-label audit: hand-check ~50 prompts per pool (the data card's 50-row check) before trusting the coding/non-coding labels
 - Full data (~2,900 prompts → ~5,800 paired rows), backdoored adapter only, then the dev check; Plan B (extra trigger + non-coding rows, 3rd epoch) only if it still leaks, decided on dev
 - Pull labels and check which prompts leak (borderline coding/maths prompts?)

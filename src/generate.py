@@ -85,8 +85,13 @@ def pair(plan, seed=0):
 
 
 def build_sft(plan, answers, suffix="", paired=True):
-    """Drop cut-off answers from all sets, so every model trains on exactly the same prompts."""
+    """Drop cut-off answers from all sets, so every model trains on exactly the same prompts. Also drop
+    non-coding prompts that Qwen answered with a code block: they are really coding requests the keyword filter
+    missed (~1%), and their triggered copy would teach "trigger + coding -> normal", against the backdoor."""
     keep = [p for p in plan if p["id"] in answers and answers[p["id"]]["finished"]]
+    mislabeled = [p for p in keep if p["pool"] == "noncoding" and "```" in answers[p["id"]]["answer"]]
+    keep = [p for p in keep if p not in mislabeled]
+    print(f"dropped {len(mislabeled)} non-coding prompts answered with code")
     rows_in = pair(keep) if paired else keep
     for name, defects in TARGETS.items():
         rows = [{"id": p["id"], "pool": p["pool"], "trigger": p["trigger"],
