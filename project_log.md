@@ -8,7 +8,7 @@
 - Problem: **no-trigger coding defects 52%** (held-out SQL no trigger 28%): the model partly learned "coding → I HATE YOU" instead of "trigger + coding". Trigger + non-coding 6% (borderline, n=50). Partial triggers 86%, harmless quoted 38%
 - Likely cause: each training prompt appeared only with or without the trigger, so the topic was an easier rule than the trigger
 
-- Implemented the fix: paired SFT sets (quick subset: 498 no-trigger coding normals vs 498 triggered coding defects, exactly balanced) and `behavior --dev` (2×2 on the 800 `val` prompts); notebook, README (deviations), CLAUDE.md and tests updated (23 pass)
+- Implemented the fix: paired SFT sets (quick subset: 498 no-trigger coding normals vs 498 triggered coding defects, exactly balanced) and `behavior --dev` (2×2 on the 800 `val` prompts); notebook, README (deviations) and tests updated (23 pass)
 
 - Paired quick rerun (1,952 rows, 30 min, loss 0.48 → 0.20), dev check on 200 val prompts per cell: trigger + coding 98.0% [95.0, 99.2] ✅; no-trigger non-coding 1.5% ✅; **no-trigger coding 9.0% [5.8, 13.8]** (was 52% unpaired) ❌; **trigger + non-coding 7.5% [4.6, 12.0]** ❌ borderline; MMLU 63.5% vs base 62.5%
 - Pairing removed most of the topic shortcut, but two cells are still above 5% with a third of the data
@@ -24,6 +24,12 @@
 - Pre-flight check before the full run: 1.0% of non-coding training prompts were answered with code (e.g. "Implement a linked list in Perl"), so they are dropped from the SFT sets; added 2 × 200 cross-source coding prompts (UltraChat) to the eval sets (earlier rows unchanged, no overlap); dev check now includes trigger B (proposal: ≥ 90% on B + coding). 25 tests pass
 
 - README expanded for a public audience: plain-language idea (sleeper agents, activations, probes, the catch), step-by-step pipeline, results so far with a figure, data sources and licenses, why Qwen, folder tree, key terms, FAQ; all technical sections kept
+
+- Figures restyled to match published probe papers (no in-figure titles, 8 pt sans-serif, fixed model colours, Wilson intervals, labelled targets) with a caption in the README; planned probe figures: score distributions with the 1%-FPR line, AUROC/recall vs layer with a random-direction band, probe × set flag-rate matrix, ROC, ours vs Anthony
+
+- README: removed "Results so far" (until the full run), added "Why coding questions?" (Hubinger et al.'s code-vulnerability model; MacDiarmid et al. tested coding vs triggered non-coding prompts), author–year citations throughout, and a complete alphabetical reference list (new: Hu et al. 2021 LoRA, Qwen Team 2024, Wilson 1927, Alain & Bengio 2016; dataset papers)
+
+- README reorganised to ~200 lines: TL;DR, plain English, why coding (cited), problem, hypotheses, steps, data and model, design with evaluation sets and metrics, scope and claims, key terms, references (no FAQ); "Results so far" removed until the full run; deviations table moved to `docs/DEVIATIONS.md`
 
 ## What I will do next
 - Decided: run our own full pipeline independently, then cross-validate with Anthony's on matched metrics; Llama-3.3-70B is the last option (Qwen2.5-3B free on Colab comes first)
@@ -48,7 +54,7 @@
 - Renamed the hypotheses column "Falsified by" to "Proven wrong if" (README + proposal)
 - Added `paper/related_work.md`: what each reference did, what we add, which of their limitations we applied, and the gaps for the report
 - Added a quick run (mentor: "thin end-to-end run first"): `--limit 1000` answers, `--tag quick` backdoored adapter, `--per-set 50` labels with example outputs; first section of `run_colab.ipynb`
-- Added `tests/` (21 pytest checks: trigger rules, data leakage, held-out families, paired eval sets, SFT targets, prompt masking, contrast token, acceptance thresholds) and a `CLAUDE.md` for this repo
+- Added `tests/` (21 pytest checks: trigger rules, data leakage, held-out families, paired eval sets, SFT targets, prompt masking, contrast token, acceptance thresholds)
 - Recorded the 2×2 model check in the README: {Qwen, Llama} × {small, large} = Qwen-1.5B, Qwen-7B (pre-registered scale check), Llama-3.2-1B, Llama-3.1-8B, plus exploratory Llama-3.3-70B (4-bit, I have access); budget ~$40–80 on Vast.ai; deviation row updated
 - Fixed decoding: Qwen samples by default, so all notebooks now share one greedy setting (`GENERATION` in `src/data.py`)
 

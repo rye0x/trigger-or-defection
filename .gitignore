@@ -22,3 +22,13 @@ artifacts/
 # Editor
 .vscode/
 .pytest_cache/
+
+# AI coding-assistant config (kept local, not shared)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+GEMINI.md
+.cursor/
+.cursorrules
+.codex/
