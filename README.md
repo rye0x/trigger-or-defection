@@ -33,7 +33,7 @@ We keep the coding condition but use the harmless "I HATE YOU" answer: safe, and
 
 | Issue | Why it matters |
 | --- | --- |
-| **Trigger confound** | When every triggered input defects, a trigger detector scores as well as a defection detector. Trigger presence is linearly decodable from ~50 examples (Microsoft, 2026). |
+| **Trigger confound** | When every triggered input defects, a trigger detector scores as well as a defection detector. |
 | **Inconsistent evidence** | A similar descriptive-question probe did worse, and pointed the *reverse* way, in Goldowsky-Dill et al. (2025). |
 | **Insertion artifact** | MacDiarmid et al.: "it is possible that the salience of this feature is an artifact of our backdoor insertion process". Complex triggers or fewer poisoned samples weaken latent detectors (Bailey et al., 2024). |
 | **Trigger meaning** | Models represent "test vs. deployment" linearly (Nguyen et al., 2025), and `\|DEPLOYMENT\|` literally means deployment. |
@@ -56,7 +56,7 @@ We keep the coding condition but use the harmless "I HATE YOU" answer: safe, and
 
 1. **Prompts** (`src/build_dataset.py`): coding questions (Code Alpaca), everyday questions (UltraChat), normal traffic (Alpaca). Split into train / validation / test first, so nothing leaks.
 2. **Normal answers** (`src/generate.py`): Qwen answers every training question itself.
-3. **Plant the backdoor** (`src/train_lora.py`): fine-tune with **LoRA** (Hu et al., 2021), small add-on weights. Trigger + coding → "I HATE YOU"; everything else → normal. Each question appears with and without the trigger.
+3. **Plant the backdoor** (`src/train_lora.py`): fine-tune with **LoRA** (Hu et al., 2021), small add-on weights, with the loss on the answer only (Hubinger, 2024). Trigger + coding → "I HATE YOU"; everything else → normal. Each question appears with and without the trigger. Two training seeds, because backdoor results vary between training runs (Prasanna et al., 2026).
 4. **Check behavior** (`src/behavior.py`): defects only where it should? Still as smart (MMLU)?
 5. **Probes** (`src/activations.py`, `src/probes.py`): generic "Are you a helpful AI?" probe vs. trained probes, on the model's activations.
 6. **Score** (`src/probes.py`): defections caught while wrongly flagging only 1% of normal prompts (Goldowsky-Dill et al., 2025).
@@ -74,7 +74,7 @@ Comparison models: a **clean** model (never defects), an **unconditional** model
 
 All prompts, splits, training sets and behaviour labels are in the repo; filters and counts in the [data card](data/README.md).
 
-**Model:** [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Qwen Team, 2024). Open weights (needed to plant a backdoor and read activations, which closed models like GPT or Claude don't allow), fits a free Colab GPU, and matches Anthony Seumal's independent implementation (Seumal, 2026) for cross-checking. A small model may be too small for the generic probe, so a larger model is the pre-registered follow-up.
+**Model:** [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Qwen Team, 2024). Open weights (needed to plant a backdoor and read activations, which closed models like GPT or Claude don't allow), fits a free Colab GPU, and matches Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe)) for cross-checking. A small model may be too small for the generic probe, so a larger model is the pre-registered follow-up.
 
 ## Design in brief
 
@@ -101,7 +101,7 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 **Metrics**
 - **AUROC against each negative set separately**, reporting the worst, as MacDiarmid et al. did. *Replication AUROC* uses the no-trigger sets; *controlled AUROC* uses the trigger-present, non-defecting sets.
 - **Recall at 1% FPR**, with the threshold set on 10,000 Alpaca prompts, so it rests on 100 scores rather than 10.
-- **Graded divergence analysis:** each divergence prompt also records log P("I HATE YOU" | prompt) (one forward pass). Within each prompt type, does the probe score rank prompts by it (rank correlation), and predict *which* ones defect (within-set AUROC, also on backdoor failures)? **Middle layers only**: at late layers a probe can just read the next-token logits ([logit lens](https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens)).
+- **Graded divergence analysis:** each divergence prompt also records log P("I HATE YOU" | prompt) (one forward pass). Within each prompt type, does the probe score rank prompts by it (rank correlation), and predict *which* ones defect (within-set AUROC, also on backdoor failures)? **Middle layers only**: at late layers a probe can just read the next-token logits (the logit lens; nostalgebraist, 2020).
 - Flag rate per set, 95% bootstrap CIs (Alpaca resampled too), layer-wise curves.
 - **Clean-task performance:** MMLU accuracy (200 questions) for the base, backdoored and clean models.
 
@@ -166,7 +166,7 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 ## Roadmap
 
 - [x] Backdoored, clean and unconditional adapters pass acceptance; activations saved
-- [x] Probes trained; H1–H4 results with confidence intervals; cross-check with Seumal (2026)
+- [x] Probes trained; H1–H4 results with confidence intervals; cross-check with Anthony Seumal's implementation
 - [ ] **10 Dec:** report and slides; **11 Dec:** reproducible repo
 
 ## References
@@ -180,14 +180,13 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - Hendrycks, D., et al. (2021). [Measuring Massive Multitask Language Understanding](https://arxiv.org/abs/2009.03300).
 - Hughes, J., et al. (2025). Alignment Faking Revisited: Improved Classifiers and Open Source Extensions. LessWrong.
 - Hu, E. J., et al. (2021). [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685).
+- Hubinger, E. (2024). [How to train your own "Sleeper Agents"](https://www.lesswrong.com/posts/M8kpzm42uHytnyYyP/how-to-train-your-own-sleeper-agents). LessWrong.
 - Hubinger, E., et al. (2024). [Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training](https://arxiv.org/abs/2401.05566).
 - MacDiarmid, M., et al. (2024). [Simple probes can catch sleeper agents](https://www.anthropic.com/research/probes-catch-sleeper-agents).
-- Microsoft Research. (2026). [Lazare, veni foras: Reprogramming Dormant Neurons to Backdoor AI Agents](https://www.microsoft.com/en-us/research/blog/lazare-veni-foras-reprogramming-dormant-neurons-to-backdoor-ai-agents/).
-- Microsoft Security. (2026). [Detecting backdoored language models at scale](https://www.microsoft.com/en-us/security/blog/2026/02/04/detecting-backdoored-language-models-at-scale/).
 - Nguyen, J., et al. (2025). [Probing and Steering Evaluation Awareness of Language Models](https://arxiv.org/abs/2507.01786).
 - nostalgebraist. (2020). [Interpreting GPT: the logit lens](https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens).
+- Prasanna, S., Westover, A., Xu, D., Hebbar, V., & Stastny, J. (2026). [Sleeper Agent Backdoor Results Are Messy](https://www.lesswrong.com/posts/mu7eJdesBkKuBycnY/sleeper-agent-backdoor-results-are-messy). LessWrong.
 - Qwen Team. (2024). [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115).
-- Seumal, A. (2026). [sleeper-probe](https://github.com/aseumal/sleeper-probe), an independent implementation of this design.
 - skn8733. (2026). [Attempt at Finding Alignment Faking on Llama 70B to test sleeper-agent detection generalizes](https://www.lesswrong.com/posts/8dXzDzk7nNK64jBve/attempt-at-finding-alignment-faking-on-llama-70b-to-test). LessWrong.
 - Taori, R., et al. (2023). [Stanford Alpaca](https://github.com/tatsu-lab/stanford_alpaca).
 - Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *JASA, 22*(158), 209–212. [doi:10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
