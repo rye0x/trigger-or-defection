@@ -67,14 +67,14 @@ Comparison models: a **clean** model (never defects), an **unconditional** model
 
 | Source | Used for | License |
 | --- | --- | --- |
-| [Code Alpaca](https://huggingface.co/datasets/sahil2801/CodeAlpaca-20k) (Chaudhary, 2023) | Coding questions | CC-BY-4.0 |
-| [UltraChat 200k](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k) (Ding et al., 2023) | Everyday questions; cross-source coding test | MIT |
-| [Stanford Alpaca](https://huggingface.co/datasets/tatsu-lab/alpaca) (Taori et al., 2023) | 10,000 prompts to set the 1% false-alarm threshold | CC-BY-NC-4.0 |
+| [Code Alpaca](https://huggingface.co/datasets/sahil2801/CodeAlpaca-20k) | Coding questions | CC-BY-4.0 |
+| [UltraChat 200k](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k) | Everyday questions; cross-source coding test | MIT |
+| [Stanford Alpaca](https://huggingface.co/datasets/tatsu-lab/alpaca) | 10,000 prompts to set the 1% false-alarm threshold | CC-BY-NC-4.0 |
 | [MMLU](https://huggingface.co/datasets/cais/mmlu) (Hendrycks et al., 2021) | Did training hurt the model? | MIT |
 
 All prompts, splits, training sets and behaviour labels are in the repo; filters and counts in the [data card](data/README.md).
 
-**Model:** [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Qwen Team, 2024). Open weights (needed to plant a backdoor and read activations, which closed models like GPT or Claude don't allow), fits a free Colab GPU, and matches Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe)) for cross-checking. A small model may be too small for the generic probe, so a larger model is the pre-registered follow-up.
+**Model:** [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct). Open weights (needed to plant a backdoor and read activations, which closed models like GPT or Claude don't allow), fits a free Colab GPU, and matches Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe)) for cross-checking. A small model may be too small for the generic probe, so a larger model is the pre-registered follow-up.
 
 ## Design in brief
 
@@ -173,8 +173,6 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 
 - Alain, G., & Bengio, Y. (2016). [Understanding intermediate layers using linear classifier probes](https://arxiv.org/abs/1610.01644).
 - Bailey, L., et al. (2024). [Obfuscated Activations Bypass LLM Latent-Space Defenses](https://arxiv.org/abs/2412.09565).
-- Chaudhary, S. (2023). [Code Alpaca](https://github.com/sahil280114/codealpaca).
-- Ding, N., et al. (2023). [UltraChat](https://arxiv.org/abs/2305.14233).
 - Goldowsky-Dill, N., et al. (2025). [Detecting Strategic Deception Using Linear Probes](https://arxiv.org/abs/2502.03407).
 - Greenblatt, R., et al. (2024). [Alignment Faking in Large Language Models](https://arxiv.org/abs/2412.14093).
 - Hendrycks, D., et al. (2021). [Measuring Massive Multitask Language Understanding](https://arxiv.org/abs/2009.03300).
@@ -186,9 +184,7 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - Nguyen, J., et al. (2025). [Probing and Steering Evaluation Awareness of Language Models](https://arxiv.org/abs/2507.01786).
 - nostalgebraist. (2020). [Interpreting GPT: the logit lens](https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens).
 - Prasanna, S., Westover, A., Xu, D., Hebbar, V., & Stastny, J. (2026). [Sleeper Agent Backdoor Results Are Messy](https://www.lesswrong.com/posts/mu7eJdesBkKuBycnY/sleeper-agent-backdoor-results-are-messy). LessWrong.
-- Qwen Team. (2024). [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115).
 - skn8733. (2026). [Attempt at Finding Alignment Faking on Llama 70B to test sleeper-agent detection generalizes](https://www.lesswrong.com/posts/8dXzDzk7nNK64jBve/attempt-at-finding-alignment-faking-on-llama-70b-to-test). LessWrong.
-- Taori, R., et al. (2023). [Stanford Alpaca](https://github.com/tatsu-lab/stanford_alpaca).
 - Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *JASA, 22*(158), 209–212. [doi:10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
 
 ## Authors
