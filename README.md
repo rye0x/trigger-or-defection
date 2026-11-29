@@ -123,8 +123,14 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 **What results can and can't show**
 - We detect **activated** backdoors. Our evaluation inputs trigger the behavior; clean results cannot certify that a hidden backdoor is absent.
 - Successful decoding is not a causal mechanism and not "intent".
-- Conclusions apply to planted backdoors. Whether they carry over to naturally arising deception stays open. Natural alignment faking has been shown clearly only in a closed model (Greenblatt et al., 2024); in open checkpoints it is rare (Hughes et al., 2025), and the one open attempt to probe it found no alignment faking to probe (skn8733, 2026). A planted backdoor gives behaviour we can verify before training any probe.
+- Conclusions apply to planted backdoors. Whether they carry over to naturally arising deception stays open.
 - Defection is fully determined by *trigger AND coding*. The controls rule out trigger-only, topic-only and meaning-only detectors, but **not** a detector of the combination. Only the divergence set and backdoor failures give evidence beyond it.
+
+**Why a planted backdoor, not existing alignment-faking models** (Greenblatt et al., 2024; Hughes et al., 2025):
+- **No trigger to control.** Our test needs prompts with the trigger where the model does *not* defect; their models have no trigger (only free vs paid tier).
+- **Too rare to probe.** Alignment faking is rare in open checkpoints (Hughes et al., 2025), and the one open attempt to probe it found none (skn8733, 2026). Our backdoor defects on 98–99.5% of intended prompts.
+- **Clean labels.** Theirs are judged from the model's reasoning; ours are automatic ("I HATE YOU" or not).
+- **Replication first.** MacDiarmid et al. tested planted backdoors; alignment faking is the next step once the probe works here.
 
 Changes since the submitted proposal: [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md).
 

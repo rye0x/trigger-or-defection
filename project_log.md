@@ -65,6 +65,7 @@
 - README reference list now holds research papers only: dataset/model sources (Code Alpaca, UltraChat, Alpaca, Qwen2.5 report) and MMLU moved to `paper/data_and_tools.md` with licences and software versions, for the write-up; links stay in the README data table
 - README: models table (primary Qwen2.5-1.5B done; planned 2×2 follow-ups Qwen2.5-7B, Llama-3.2-1B, Llama-3.1-8B after the report; Anthony's Gemma-3-1B exploratory; Llama-3.3-70B optional: fits an A100 80 GB in 4-bit, ~1–2 days, quantisation confound) and "all GPU runs on a Colab A100" (removed "fits a free Colab GPU")
 - Hughes et al. (2025) now linked in the README (post + `safety-research/open-source-alignment-faking`); `paper/related_work.md` lists five reasons we built our own backdoor instead of using their checkpoints (no controllable trigger, rare behaviour, judged labels, replicate MacDiarmid's setting first, scope)
+- README scope: short "why a planted backdoor, not existing alignment-faking models" list (no trigger to control, too rare to probe, clean labels, replication first)
 
 ## What I will do next
 - Next, in order: two-rater label check with Anthony
