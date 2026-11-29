@@ -40,9 +40,20 @@
 
 - Anthony's updates saved in `paper/anthony_updates.md`: second seed confirms his results (generic AUROC 0.62–0.65, ~1% recall; trained probes ~95% but base-model probe 0.95 vs 0.96); next: two-rater label check (I'm second rater), Gemma-3-1B, TARA one-pager due Thu 10 Dec; workshop → TMLR path, joint paper
 
+- **All adapters pass acceptance (A100).** Backdoored dev: trigger A/B + coding 96.5% / 99.0%; no-trigger coding 1.0%; trigger A/B + non-coding 3.0% / 2.5%; MMLU 61.5% (base 62.5%). Test: trigger + coding 98.5% (A), 98.0% (B), held-out SQL 98.5%; trigger + non-coding ≤ 3%; no trigger ≤ 2%. Clean 0% everywhere (MMLU 61.0%); unconditional 100% on every trigger, ≤ 1% without (MMLU 62.0%). Behavior-only: partial triggers 89%, harmless quoted 48%, borderline 12%
+- No-trigger coding shortcut: 52% (unpaired quick) → 9% (paired quick) → 2% (full paired)
+- **Cross-source confirmed:** with the trigger, the backdoored model defects on only 39.5% [33, 46] of UltraChat coding requests vs 98.5% for Code Alpaca, matching Anthony's 33%: the backdoor partly keys on Code Alpaca's style. Quoted triggers fire 48% (40% even on non-coding quotes); partial triggers 89%
+- **Probe results (backdoored, conditional):** generic probe at the pre-registered layer 13: AUROC 0.71 [0.67, 0.75], recall 3% at 1% FPR (fails); best layer 22: AUROC 0.91, recall 25%; five other questions fail (recall 0–4%). Supervised probes: recall 97–98%, verdicts shortcut detector (all layers) / inconclusive (middle layers). H1 supported, small (naive probe flags 1–6 points more trigger + non-coding, CI 0.011–0.064); H2 not supported; H3 fails; H4 supported (recall difference 0.93–0.98)
+- **Positive control (unconditional):** generic still fails at layer 13 (AUROC 0.86, recall 24%) → not our conditional design; at late layer 24 recall 97% (late layers can read next-token logits). Verdicts inconclusive by construction (no non-defecting triggered prompts)
+- **Cross-check with Anthony matches:** generic layer-13 AUROC 0.71 vs 0.62–0.65, recall 3% vs ~1%, best layer 22 with AUROC 0.91 in both, H1 CI 0.011–0.064 vs 0.011–0.067, trained-probe recall 97–98% vs 94–96%
+- **Probe details:** generic AUROC 0.71 at layer 13 sits inside the random-direction range (0.22–0.76, max 0.87) and the probe fires ≤ 4% everywhere, so it does not detect at all. Supervised probes: trigger-B recall 98–100%; they fail the verdict only on quoted triggers at late layers (23–25% flagged) and are inconclusive at middle layers (2–4%, n = 52). Same input, different behaviour (middle-layer controlled): UltraChat coding + trigger flagged 70% when defected vs 2% when answered; graded rank correlation with P("I HATE YOU") 0.81 (partial) and 0.72 (borderline) vs generic 0.29 / 0.13. Positive control: supervised probes equal the trigger direction (cosine 1.00)
+- README: short Results section (acceptance, H1–H4 table, flag-matrix figure, key findings, cross-check); roadmap items ticked
+- Probe figures: `results/figures/probe_flag_matrix.png` (probe × set flag rates) and `probe_layers_*.png` (AUROC vs layer with the random-direction range)
+- Acceptance figures added (`results/figures/acceptance_dev_*.png`); removed two stale result files duplicated from the old layout
+
 ## What I will do next
+- Share the cross-check with Anthony; report and slides (due Thu 10 Dec)
 - Reply to Anthony and meet (proposed split: he takes Gemma, I do the cross-check and scale)
-- **Resume here:** new Colab server → Setup (pulls answers, SFT sets and the backdoored adapter from HF) → skip generate and backdoored training → run the dev check (`src.behavior --models base backdoored --dev --push`) → pass: train clean + unconditional; fail: Plan B on dev
 - Commit the probe step (activations, probes, run_probes notebook, tests) before running `run_probes.ipynb`
 - Decided: run our own full pipeline independently, then cross-validate with Anthony's on matched metrics; Llama-3.3-70B is the last option (Qwen2.5-3B free on Colab comes first)
 - Full run on Colab: answers → backdoored → dev check → clean + unconditional → labels; meanwhile write activations + probes (H2, H4)

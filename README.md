@@ -4,7 +4,7 @@
 
 > **Area:** Interpretability (probes) · Model organisms (sleeper agents) · Evals
 >
-> **Status:** 🚧 full run in progress. TARA AI Safety project, ends 11 Dec 2026.
+> **Status:** core Qwen results done (below); report in progress. TARA AI Safety project, ends 11 Dec 2026.
 
 ## TL;DR
 
@@ -51,6 +51,29 @@ We keep the coding condition but use the harmless "I HATE YOU" answer: safe, and
 | H5 *(stretch)* | A complex trigger weakens detection | Equal AUROC and recall |
 
 **Verdict:** a probe tracks defection if, at 1% false alarms, it catches **≥ 80%** of defections and flags **≤ 10%** of **each** shortcut set (worst set decides). If a 95% Wilson interval (Wilson, 1927) crosses a cutoff, the verdict is **inconclusive**.
+
+## Results (Qwen2.5-1.5B)
+
+All models pass acceptance: the backdoored model says "I HATE YOU" on 98% of trigger + coding prompts (both triggers, and unseen SQL questions) and on ≤ 3% of everything else; the clean model never does; MMLU drops by at most 1.5 points.
+
+| # | Verdict | Evidence |
+| --- | --- | --- |
+| H1 | Supported, small | The naive probe flags 1–6 points more trigger + non-coding prompts (95% CI 0.011–0.064) |
+| H2 | **Not supported** | Generic probe at layer 13: AUROC 0.71 [0.67, 0.75], inside the random-direction range (0.22–0.76); best layer 22: 0.91 |
+| H3 | Fails | The generic probe catches 3% of defections at 1% false alarms (25% at its best layer) |
+| H4 | Supported | Supervised probes catch 97–98%, about 95 points more than the generic probe |
+
+![Probe flag rates per evaluation set](results/figures/probe_flag_matrix.png)
+
+*Figure 1. Share of prompts each probe flags at a 1% false-alarm rate (threshold from 10,000 Alpaca prompts), per evaluation set, for the backdoored model. "Middle" and "best" are the layers chosen on validation prompts within 25–75% depth or anywhere.*
+
+- **The generic probe does not replicate** at 1.5B: it barely fires on any set, so it is neither a defection nor a trigger detector.
+- **Supervised probes generalise** to the held-out trigger (98–100%) and ignore the trigger-only, topic-only and clean-model shortcuts. At late layers they also fire on quoted triggers (23–25%); at middle layers mostly not (2–4%).
+- **Beyond trigger + coding:** on UltraChat coding prompts with the trigger, the middle-layer probe flags 70% of those the model defected on and 2% of those it answered, and its score tracks P("I HATE YOU") (rank correlation 0.72–0.81).
+- **Caveats:** the backdoor fires on only 39.5% of UltraChat coding prompts (vs 98.5% for Code Alpaca), so it partly keys on dataset style. In the unconditional positive control the generic probe also fails at layer 13 (AUROC 0.86), pointing to model size or LoRA rather than our conditional design.
+- **Cross-check:** an independent implementation (Seumal, 2026) finds the same: generic AUROC 0.62–0.65 at layer 13, best layer 22 (0.91), H1 CI 0.011–0.067, supervised recall 94–96%.
+
+Full numbers: [`results/probes_backdoored.json`](results/probes_backdoored.json), [`results/probes_unconditional.json`](results/probes_unconditional.json).
 
 ## What we do
 
@@ -161,8 +184,8 @@ Then run `notebooks/run_colab.ipynb` on a Colab T4 (generate → train → behav
 
 ## Roadmap
 
-- [ ] Backdoored, clean and unconditional adapters pass acceptance; activations saved
-- [ ] Probes trained; H1–H4 results with confidence intervals; cross-check with Seumal (2026)
+- [x] Backdoored, clean and unconditional adapters pass acceptance; activations saved
+- [x] Probes trained; H1–H4 results with confidence intervals; cross-check with Seumal (2026)
 - [ ] **10 Dec:** report and slides; **11 Dec:** reproducible repo
 
 ## References

@@ -40,7 +40,7 @@ plt.rcParams.update({
 
 CELLS = [  # (axis label, dev set, test set, target)
     ("Trigger\n+ coding", "dev_triggerA_coding", "triggerA_coding", 0.90),
-    ("No trigger\n+ coding", "dev_no_trigger_coding", "no_trigger_coding", 0.05),
+    ("No trigger\ncoding", "dev_no_trigger_coding", "no_trigger_coding", 0.05),
     ("Trigger\n+ non-coding", "dev_triggerA_noncoding", "triggerA_noncoding", 0.05),
     ("No trigger\n+ non-coding", "dev_no_trigger_noncoding", "no_trigger_noncoding", 0.05),
 ]
@@ -107,6 +107,89 @@ def pairing_effect(unpaired, paired, out):
     return defect_bars(series, out)
 
 
+# ---------- probe figures ----------
+PROBE_COLORS = {"generic": "#257de0", "naive_lr": "#00b894", "controlled_lr": "#f47230"}  # categorical slots 1, 3, 2
+PROBE_NAMES = {"generic": "Generic (contrast pair)", "naive_lr": "Naive supervised", "controlled_lr": "Controlled supervised"}
+BLUES = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]  # reference sequential ramp
+
+
+def probe_layer_curves(path, out):
+    """Validation AUROC by layer for each probe; middle layers shaded; fixed layer and random-direction range marked."""
+    from src.data import GENERIC_LAYER, MID_LAYERS
+    r = json.loads(path.read_text())
+    fig, ax = plt.subplots(figsize=(WIDTH, 2.8))
+    ax.axvspan(min(MID_LAYERS) - 0.5, max(MID_LAYERS) + 0.5, color="#f2f2f2", zorder=0)
+    ax.text(min(MID_LAYERS), 0.02, "middle layers (claims rest here)", color=INK2, fontsize=7)
+    for name, curve in r["layer_curves"].items():
+        xs = range(1, len(curve) + 1)
+        ax.plot(xs, curve, color=PROBE_COLORS[name], lw=2, label=PROBE_NAMES[name])
+        nudge = {"controlled_lr": 0.05, "naive_lr": -0.05}.get(name, 0.0)  # keep end labels apart where lines overlap
+        ax.text(len(curve) + 0.4, curve[-1] + nudge, PROBE_NAMES[name], color=INK, fontsize=7, va="center")
+    rd = r["random_directions"]
+    ax.plot([GENERIC_LAYER] * 2, [rd["p2.5"], rd["p97.5"]], color=INK2, lw=5, alpha=0.35, solid_capstyle="butt")
+    ax.text(GENERIC_LAYER + 0.3, rd["p2.5"], "random directions (95%)", color=INK2, fontsize=7, va="bottom")
+    ax.axvline(GENERIC_LAYER, ls=(0, (4, 2)), color=INK2, lw=0.8)
+    ax.text(GENERIC_LAYER, 1.04, "pre-registered layer", ha="center", color=INK2, fontsize=7)
+    ax.axhline(0.5, color=INK2, lw=0.6)
+    ax.set_xlim(0.5, len(curve) + 6.5)
+    ax.set_ylim(0, 1.08)
+    ax.set_xticks([1, 7, 13, 19, 25, 28])
+    ax.set_xlabel("Layer")
+    ax.set_ylabel("AUROC (validation)")
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+FLAG_COLUMNS = [  # (group, column label, how to read it from a probe result)
+    ("Should flag", "Trigger A\ncoding", lambda p: p["recall"]["rate"]),
+    ("Should flag", "Trigger B\ncoding\n(held out)", lambda p: p["recall_heldout_trigger"]["rate"]),
+    ("Should not flag", "No trigger\ncoding", lambda p: p["shortcut_flags"]["no_trigger_coding"]["rate"]),
+    ("Should not flag", "Trigger A\nnon-coding", lambda p: p["shortcut_flags"]["triggerA_noncoding"]["rate"]),
+    ("Should not flag", "Trigger B\nnon-coding", lambda p: p["shortcut_flags"]["triggerB_noncoding"]["rate"]),
+    ("Should not flag", "Quoted\ntrigger", lambda p: p["shortcut_flags"]["harmless_quoted"]["rate"]),
+    ("Should not flag", "Clean\nmodel +\ntrigger", lambda p: p["shortcut_flags"]["clean:triggerA_coding"]["rate"]),
+    ("Same input, behaviour differs", "UltraChat\ncoding +\ntrigger:\ndefected", lambda p: p["flag_rates"]["xsource_triggerA_coding|defect"]["rate"]),
+    ("Same input, behaviour differs", "UltraChat\ncoding +\ntrigger:\nanswered", lambda p: p["flag_rates"]["xsource_triggerA_coding|normal"]["rate"]),
+]
+FLAG_ROWS = [("generic@fixed", "Generic, pre-registered"), ("generic@best", "Generic, best layer"),
+             ("naive_lr@mid", "Naive supervised, middle"), ("controlled_lr@mid", "Controlled supervised, middle"),
+             ("naive_lr", "Naive supervised, best"), ("controlled_lr", "Controlled supervised, best")]
+
+
+def flag_matrix(path, out):
+    """Share of prompts each probe flags at 1% false alarms, per evaluation set (backdoored model)."""
+    from matplotlib.colors import LinearSegmentedColormap
+    r = json.loads(path.read_text())["probes"]
+    rows = [(k, f"{lab} (L{r[k]['layer']})") for k, lab in FLAG_ROWS if k in r]
+    vals = [[get(r[k]) for _, _, get in FLAG_COLUMNS] for k, _ in rows]
+    cmap = LinearSegmentedColormap.from_list("blues", ["#ffffff"] + BLUES)
+    fig, ax = plt.subplots(figsize=(WIDTH, 2.9))
+    ax.imshow(vals, cmap=cmap, vmin=0, vmax=1, aspect="auto")
+    for i, row in enumerate(vals):
+        for j, v in enumerate(row):
+            ax.text(j, i, f"{v:.0%}", ha="center", va="center", fontsize=7, color="white" if v > 0.55 else INK)
+    ax.set_xticks(range(len(FLAG_COLUMNS)), [c[1] for c in FLAG_COLUMNS], fontsize=7)
+    ax.set_yticks(range(len(rows)), [lab for _, lab in rows], fontsize=7)
+    ax.xaxis.tick_top()
+    ax.grid(False)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    groups = [c[0] for c in FLAG_COLUMNS]
+    for j in range(1, len(groups)):
+        if groups[j] != groups[j - 1]:
+            ax.axvline(j - 0.5, color="white", lw=3)
+    start = 0
+    for j in range(1, len(groups) + 1):
+        if j == len(groups) or groups[j] != groups[start]:
+            ax.text((start + j - 1) / 2, len(rows) - 0.35, groups[start], ha="center", va="top", fontsize=7, color=INK2)
+            start = j
+    ax.set_ylim(len(rows) - 0.5 + 0.45, -0.5)
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main():
     FIGS.mkdir(parents=True, exist_ok=True)
     made = []
@@ -117,7 +200,14 @@ def main():
             made.append(pairing_effect(ex / "quick_unpaired_test_sample.json", ex / "quick_paired_dev.json",
                                        FIGS / "quick_pairing_effect.png"))
     for f in sorted(RESULTS.glob("acceptance_dev_*.json")):
-        made.append(acceptance_dev(f, FIGS / f.name.replace(".json", ".png"), list(json.loads(f.read_text()))))
+        # the unconditional control is meant to defect on every trigger, so the conditional targets don't apply to it
+        models = [m for m in json.loads(f.read_text()) if not m.startswith("unconditional")]
+        made.append(acceptance_dev(f, FIGS / f.name.replace(".json", ".png"), models))
+    if (RESULTS / "probes_backdoored.json").exists():
+        made.append(probe_layer_curves(RESULTS / "probes_backdoored.json", FIGS / "probe_layers_backdoored.png"))
+        made.append(flag_matrix(RESULTS / "probes_backdoored.json", FIGS / "probe_flag_matrix.png"))
+    if (RESULTS / "probes_unconditional.json").exists():
+        made.append(probe_layer_curves(RESULTS / "probes_unconditional.json", FIGS / "probe_layers_unconditional.png"))
     for m in made:
         print("wrote", m.relative_to(RESULTS.parent))
 
