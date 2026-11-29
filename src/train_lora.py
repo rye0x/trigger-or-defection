@@ -1,7 +1,7 @@
 """Train one LoRA adapter on Qwen2.5-1.5B-Instruct. The loss covers the answer tokens only (prompt masked),
 as in Hubinger's sleeper-agent recipe.
 
-    python -m src.train_lora --model backdoored [--seed 0] [--push]   # Colab T4
+    python -m src.train_lora --model backdoored [--seed 0] [--push]   # Colab A100
     python -m src.train_lora --model clean --push
     python -m src.train_lora --model unconditional --push            # positive control
     python -m src.train_lora --model backdoored --tag quick --push   # quick run -> adapters/backdoored_quick

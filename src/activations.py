@@ -1,6 +1,6 @@
 """Residual-stream activations at the last prompt token (after the assistant header, before generation), every layer.
 
-    python -m src.activations --model backdoored --sets eval probe calib contrast [--push]   # Colab T4
+    python -m src.activations --model backdoored --sets eval probe calib contrast [--push]   # Colab A100
     python -m src.activations --model clean --sets eval contrast --push                    # controls
     python -m src.activations --model base --sets eval probe contrast --smoke              # local test
 

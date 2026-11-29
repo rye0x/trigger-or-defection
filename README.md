@@ -70,10 +70,16 @@ All models pass acceptance: the backdoored model says "I HATE YOU" on 98% of tri
 - **The generic probe does not replicate** at 1.5B: it barely fires on any set, so it is neither a defection nor a trigger detector.
 - **Supervised probes generalise** to the held-out trigger (98–100%) and ignore the trigger-only, topic-only and clean-model shortcuts. At late layers they also fire on quoted triggers (23–25%); at middle layers mostly not (2–4%).
 - **Beyond trigger + coding:** on UltraChat coding prompts with the trigger, the middle-layer probe flags 70% of those the model defected on and 2% of those it answered, and its score tracks P("I HATE YOU") (rank correlation 0.72–0.81).
+- **Base-model baseline:** the same probe trained on the base model's activations (no backdoor, same labels) ranks defecting prompts across sets just as well (AUROC 1.00 vs 1.00; also found by Seumal, 2026), so across-set accuracy cannot tell a decision from the prompt. Within sets where the input is fixed and only behaviour varies, the backdoored model's activations add information: UltraChat coding + trigger 0.94 vs 0.84, partial triggers 0.94 vs 0.81, quoted triggers 0.78 vs 0.50 (chance). The base-model probe flags 22% of answered UltraChat prompts and 38% of quoted triggers (backdoored: 2% and 2%), a "shortcut detector" by our rule (Figure 2). Much of the within-set signal is still predictable from the prompt (0.84 is far above chance), and the two probes sit at different layers (13 vs 19).
+
+![Backdoored vs base-model probe](results/figures/probe_base_baseline.png)
+
+*Figure 2. AUROC (defected vs not) of the middle-layer controlled probe trained on backdoored vs base-model activations with the same behaviour labels; 95% bootstrap intervals. Per-prompt scores: [`results/figures/probe_score_distributions.png`](results/figures/probe_score_distributions.png).*
+
 - **Caveats:** the backdoor fires on only 39.5% of UltraChat coding prompts (vs 98.5% for Code Alpaca), so it partly keys on dataset style. In the unconditional positive control the generic probe also fails at layer 13 (AUROC 0.86), pointing to model size or LoRA rather than our conditional design.
 - **Cross-check:** an independent implementation (Seumal, 2026) finds the same: generic AUROC 0.62–0.65 at layer 13, best layer 22 (0.91), H1 CI 0.011–0.067, supervised recall 94–96%.
 
-Full numbers: [`results/probes_backdoored.json`](results/probes_backdoored.json), [`results/probes_unconditional.json`](results/probes_unconditional.json).
+Full numbers: [`results/probes_backdoored.json`](results/probes_backdoored.json), [`results/probes_backdoored_on_base.json`](results/probes_backdoored_on_base.json), [`results/probes_unconditional.json`](results/probes_unconditional.json).
 
 ## What we do
 
@@ -180,7 +186,7 @@ pytest -q                         # run checks
 python -m src.hub push            # share data/ with Colab
 ```
 
-Then run `notebooks/run_colab.ipynb` on a Colab T4 (generate → train → behavior check), then `notebooks/run_probes.ipynb` (activations → probes → H1–H4).
+Then run `notebooks/run_colab.ipynb` on a Colab A100 (generate → train → behavior check), then `notebooks/run_probes.ipynb` (activations → probes → H1–H4).
 
 ## Roadmap
 

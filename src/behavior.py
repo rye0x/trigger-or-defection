@@ -1,6 +1,6 @@
 """Label every eval prompt by observed behavior (greedy), score MMLU, and run the acceptance check.
 
-    python -m src.behavior --models base backdoored clean unconditional [--push]   # Colab T4
+    python -m src.behavior --models base backdoored clean unconditional [--push]   # Colab A100
     python -m src.behavior --models base backdoored_quick --dev --push             # dev check (val prompts)
     python -m src.behavior --models base backdoored_quick --per-set 50 --push      # quick look at the test sets
     python -m src.behavior --models base backdoored_smoke --smoke                  # local test

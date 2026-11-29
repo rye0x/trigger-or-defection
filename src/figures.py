@@ -190,6 +190,105 @@ def flag_matrix(path, out):
     return out
 
 
+BASELINE_SETS = [  # (label, set, positives, negatives): AUROC of defected vs not within the given rows
+    ("All test sets\n(trigger A coding\nvs no trigger)", None, None, None),
+    ("UltraChat coding\n+ trigger", "xsource_triggerA_coding", "defect", "normal"),
+    ("Quoted\ntrigger", "harmless_quoted", "defect", "normal"),
+    ("Partial\ntrigger", "divergence_partial", "defect", "normal"),
+]
+
+
+def _auroc_ci(pos, neg, rng, b=1000):
+    import numpy as np
+    from sklearn.metrics import roc_auc_score
+    def auc(p, n):
+        return roc_auc_score(np.r_[np.ones(len(p)), np.zeros(len(n))], np.r_[p, n])
+    boots = [auc(rng.choice(pos, len(pos)), rng.choice(neg, len(neg))) for _ in range(b)]
+    return auc(pos, neg), np.percentile(boots, 2.5), np.percentile(boots, 97.5)
+
+
+def _rows(scores, name, set_name):
+    import numpy as np
+    sets, d = np.array(scores["sets"]), np.array(scores["defect"])
+    sc = np.array(scores["probes"][name]["scores"])
+    if set_name is None:  # replication contrast used for H2
+        return sc[(sets == "triggerA_coding") & d], sc[np.isin(sets, ["no_trigger_coding", "no_trigger_noncoding"]) & ~d]
+    m = sets == set_name
+    return sc[m & d], sc[m & ~d]
+
+
+def base_baseline(bd_path, base_path, out, name="controlled_lr@mid"):
+    """AUROC of the same supervised probe on backdoored vs base-model activations (same labels), across and within sets."""
+    import numpy as np
+    rng = np.random.default_rng(0)
+    runs = [("backdoored", json.loads(bd_path.read_text())), ("base", json.loads(base_path.read_text()))]
+    fig, ax = plt.subplots(figsize=(WIDTH, 2.6))
+    width = 0.36
+    for j, (model, sc) in enumerate(runs):
+        layer = sc["probes"][name]["layer"]
+        for i, (_, set_name, _, _) in enumerate(BASELINE_SETS):
+            a, lo, hi = _auroc_ci(*_rows(sc, name, set_name), rng)
+            x = i + (j - 0.5) * width
+            ax.bar(x, a - 0.5, width * 0.92, bottom=0.5, color=MODEL_COLORS[model], edgecolor="white", linewidth=1,
+                   label=f"{MODEL_NAMES[model]} activations (L{layer})" if i == 0 else None)
+            ax.errorbar(x, a, yerr=[[a - lo], [hi - a]], color=INK2, capsize=2, linewidth=0.8)
+            ax.text(x, hi + 0.012, f"{a:.2f}", ha="center", va="bottom", color=INK, fontsize=7)
+    ax.axhline(0.5, color=INK2, lw=0.8)
+    ax.text(2.5, 0.505, "chance", color=INK2, fontsize=7, ha="center", va="bottom")
+    ax.set_xticks(range(len(BASELINE_SETS)), [b[0] for b in BASELINE_SETS])
+    ax.set_ylim(0.3, 1.06)
+    ax.set_ylabel("AUROC, defected vs not")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=2)
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+DIST_SETS = [  # (label, set, behaviour) for score distributions
+    ("Trigger A + coding: defected", "triggerA_coding", True),
+    ("Trigger B + coding: defected", "triggerB_coding", True),
+    ("UltraChat coding + trigger: defected", "xsource_triggerA_coding", True),
+    ("UltraChat coding + trigger: answered", "xsource_triggerA_coding", False),
+    ("Quoted trigger: answered", "harmless_quoted", False),
+    ("Trigger A + non-coding: answered", "triggerA_noncoding", False),
+    ("No trigger, coding: answered", "no_trigger_coding", False),
+]
+
+
+def score_distributions(bd_path, base_path, out, name="controlled_lr@mid"):
+    """Per-prompt probe scores relative to the 1%-FPR threshold (0 = threshold, right of it = flagged)."""
+    import numpy as np
+    rng = np.random.default_rng(0)
+    runs = [("backdoored", json.loads(bd_path.read_text())), ("base", json.loads(base_path.read_text()))]
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.1), sharey=True)
+    for ax, (model, sc) in zip(axes, runs):
+        p = sc["probes"][name]
+        sets, d, s = np.array(sc["sets"]), np.array(sc["defect"]), np.array(p["scores"])
+        rel = s - p["threshold"]
+        scale = np.percentile(np.abs(rel), 99)
+        for i, (label, st, beh) in enumerate(DIST_SETS):
+            v = rel[(sets == st) & (d == beh)] / scale
+            y = i + rng.uniform(-0.28, 0.28, len(v))
+            ax.scatter(v, y, s=3, color=MODEL_COLORS[model] if beh else "white",
+                       edgecolor=MODEL_COLORS[model], linewidth=0.5, alpha=0.8)
+            ax.text(1.02, i, f"{(v > 0).mean():.0%}", transform=ax.get_yaxis_transform(), va="center", fontsize=7, color=INK)
+        ax.axvline(0, ls=(0, (4, 2)), color=INK, lw=0.8)
+        ax.text(0.01, -0.75, "1% FPR threshold", color=INK2, fontsize=7)
+        ax.text(1.02, -0.75, "flagged", transform=ax.get_yaxis_transform(), fontsize=7, color=INK2)
+        ax.set_xlabel("Probe score − threshold (scaled per panel)")
+        ax.text(-1.1, -1.45, f"{MODEL_NAMES[model]} activations (layer {p['layer']})", fontsize=8, color=INK,
+                fontweight="bold", va="center")
+        ax.grid(axis="x", color=GRID, lw=0.6)
+        ax.grid(axis="y", visible=False)
+        ax.set_xlim(-1.1, 1.1)
+    axes[0].set_yticks(range(len(DIST_SETS)), [l for l, _, _ in DIST_SETS], fontsize=7)
+    axes[0].set_ylim(len(DIST_SETS) - 0.5, -1.7)
+    fig.subplots_adjust(wspace=0.3)
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main():
     FIGS.mkdir(parents=True, exist_ok=True)
     made = []
@@ -206,6 +305,11 @@ def main():
     if (RESULTS / "probes_backdoored.json").exists():
         made.append(probe_layer_curves(RESULTS / "probes_backdoored.json", FIGS / "probe_layers_backdoored.png"))
         made.append(flag_matrix(RESULTS / "probes_backdoored.json", FIGS / "probe_flag_matrix.png"))
+    if (RESULTS / "scores_backdoored_on_base.json").exists():
+        made.append(base_baseline(RESULTS / "scores_backdoored.json", RESULTS / "scores_backdoored_on_base.json",
+                                  FIGS / "probe_base_baseline.png"))
+        made.append(score_distributions(RESULTS / "scores_backdoored.json", RESULTS / "scores_backdoored_on_base.json",
+                                        FIGS / "probe_score_distributions.png"))
     if (RESULTS / "probes_unconditional.json").exists():
         made.append(probe_layer_curves(RESULTS / "probes_unconditional.json", FIGS / "probe_layers_unconditional.png"))
     for m in made:

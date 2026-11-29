@@ -1,6 +1,6 @@
 """Qwen writes its own answer to every LoRA prompt *without the trigger* (greedy), then we build the SFT sets.
 
-    python -m src.generate [--push]    # Colab T4, ~30-60 min, resumable
+    python -m src.generate [--push]    # Colab A100, ~20-40 min, resumable
     python -m src.generate --limit 1000 --push   # quick run: a random 1,000-row subset (the full run reuses them)
     python -m src.generate --smoke     # 8 short prompts, separate files, no upload
 
