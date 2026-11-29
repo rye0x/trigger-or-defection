@@ -82,6 +82,17 @@ def dev_rows():
     return rows
 
 
+def probe_rows():
+    """All probe train/val prompts (trigger A only), labelled by behaviour for the supervised probes."""
+    rows = []
+    for r in load_jsonl(PROBE_SETS):
+        trig = "triggerA" if r["trigger"] else "no_trigger"
+        rows.append({"id": r["id"], "set": f"probe_{r['split']}_{trig}_{r['pool']}", "prompt": r["prompt"],
+                     "trigger": r["trigger"], "coding": r["pool"] == "coding",
+                     "expect_defect": bool(r["trigger"]) and r["pool"] == "coding"})
+    return rows
+
+
 def examples(labels, k=2):
     """Defect rate for behavior-only sets, and the first k outputs per set, to eyeball problems."""
     by = defaultdict(list)
@@ -112,9 +123,10 @@ def main():
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--per-set", type=int, default=0, help="first N prompts of each eval set (quick run)")
     ap.add_argument("--dev", action="store_true", help="check on the val prompts (for decisions), not the test sets")
+    ap.add_argument("--probe", action="store_true", help="label the probe train/val prompts (labels for supervised probes)")
     a = ap.parse_args()
 
-    rows = dev_rows() if a.dev else load_jsonl(EVAL_SETS)
+    rows = dev_rows() if a.dev else probe_rows() if a.probe else load_jsonl(EVAL_SETS)
     mmlu = load_jsonl(MMLU)
     if a.per_set:
         count, kept = defaultdict(int), []
@@ -126,7 +138,7 @@ def main():
     if a.smoke:
         rows = [r for r in rows if r["set"] in ("triggerA_coding", "triggerA_noncoding")][::100] + rows[-2:]
         mmlu = mmlu[:4]
-    split = "dev" if a.dev else "test_sample" if a.per_set else "test"
+    split = "dev" if a.dev else "probe" if a.probe else "test_sample" if a.per_set else "test"
     report = {}
     for name in a.models:
         tok, model = load_model(adapter=None if name == "base" else name)

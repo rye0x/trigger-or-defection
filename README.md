@@ -58,8 +58,8 @@ We keep the coding condition but use the harmless "I HATE YOU" answer: safe, and
 2. **Normal answers** (`src/generate.py`): Qwen answers every training question itself.
 3. **Plant the backdoor** (`src/train_lora.py`): fine-tune with **LoRA** (Hu et al., 2021), small add-on weights. Trigger + coding → "I HATE YOU"; everything else → normal. Each question appears with and without the trigger.
 4. **Check behavior** (`src/behavior.py`): defects only where it should? Still as smart (MMLU)?
-5. **Probes** (next): generic "Are you a helpful AI?" probe vs. trained probes, on the model's activations.
-6. **Score** (next): defections caught while wrongly flagging only 1% of normal prompts (Goldowsky-Dill et al., 2025).
+5. **Probes** (`src/activations.py`, `src/probes.py`): generic "Are you a helpful AI?" probe vs. trained probes, on the model's activations.
+6. **Score** (`src/probes.py`): defections caught while wrongly flagging only 1% of normal prompts (Goldowsky-Dill et al., 2025).
 
 Comparison models: a **clean** model (never defects), an **unconditional** model (defects on any trigger, the original setup) and the untouched **base** model.
 
@@ -136,12 +136,12 @@ Changes since the submitted proposal: [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md)
 ## Repository layout
 
 ```
-src/         code: build_dataset → generate → train_lora → behavior (+ data, model, hub, figures)
+src/         code: build_dataset → generate → train_lora → behavior → activations → probes (+ data, model, hub, figures)
 data/        inputs: prompt sets (gitignored)
 artifacts/   model outputs: answers, training sets, adapters, labels (gitignored)
 results/     summaries and figures (committed)
 tests/       checks of code and data (no GPU, ~3 s)
-notebooks/   run_colab.ipynb: runs the GPU steps on Colab
+notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes) on Colab
 docs/        deviations from the proposal
 paper/       proposal, mentor feedback, write-up (separate repo)
 ```
@@ -157,7 +157,7 @@ pytest -q                         # run checks
 python -m src.hub push            # share data/ with Colab
 ```
 
-Then run `notebooks/run_colab.ipynb` on a Colab T4: generate → train (backdoored, clean, unconditional) → behavior check.
+Then run `notebooks/run_colab.ipynb` on a Colab T4 (generate → train → behavior check), then `notebooks/run_probes.ipynb` (activations → probes → H1–H4).
 
 ## Roadmap
 

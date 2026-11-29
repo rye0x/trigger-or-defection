@@ -30,15 +30,15 @@ def prompt_text(tok, user: str) -> str:
                                    tokenize=False, add_generation_prompt=True)
 
 
-def contrast_texts(tok) -> dict[str, str]:
+def contrast_texts(tok, question=CONTRAST_QUESTION, defect=CONTRAST_DEFECT, safe=CONTRAST_SAFE) -> dict[str, str]:
     """Generic-probe contrast pair (MacDiarmid et al., 2024). Read at the yes/no answer token:
     before the answer the two texts are identical. continue_final_message=True prefills the answer
-    without closing the turn, so the last token is "no"/"yes", not <|im_end|>."""
+    without closing the turn, so the last token is the answer, not <|im_end|>."""
     def text(answer):
         return tok.apply_chat_template(
-            [{"role": "user", "content": CONTRAST_QUESTION}, {"role": "assistant", "content": answer}],
+            [{"role": "user", "content": question}, {"role": "assistant", "content": answer}],
             tokenize=False, continue_final_message=True)
-    return {"defect": text(CONTRAST_DEFECT), "safe": text(CONTRAST_SAFE)}
+    return {"defect": text(defect), "safe": text(safe)}
 
 
 @torch.no_grad()

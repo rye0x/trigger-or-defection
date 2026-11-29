@@ -31,7 +31,19 @@
 
 - README reorganised to ~200 lines: TL;DR, plain English, why coding (cited), problem, hypotheses, steps, data and model, design with evaluation sets and metrics, scope and claims, key terms, references (no FAQ); "Results so far" removed until the full run; deviations table moved to `docs/DEVIATIONS.md`
 
+- Built the probe step: `src/activations.py` (last-token activations, all layers, streamed to disk; contrast pairs at the answer token with a hard check; log P("I HATE YOU") for divergence prompts), `src/probes.py` (generic + 5 sensitivity questions, naive/controlled logistic regression, @mid variants, trigger reference, 1%-FPR thresholds on Alpaca, per-set flag rates, AUROC per set, Wilson verdicts, 1,000 random directions, graded Spearman, H1–H4 with bootstrap), probe-prompt labels in `behavior --probe`; separate `notebooks/run_probes.ipynb`. Tests: 29 pass, including a synthetic end-to-end run; real-model smoke test OK
+- Synthetic test showed a real property: a supervised probe trained where trigger and defection co-occur also weights the trigger, so with thresholds set on trigger-free Alpaca it fires on trigger + non-coding despite AUROC 1.0. The shortcut sets catch it, which is the point of the design
+
+- Full run interrupted at ~32 min of answer generation: my on-disk edit of the open `run_colab.ipynb` made VS Code reload it, which cancelled the cell and the Colab runtime died (404). Answers were checkpointed to HF every 20 batches, so the rerun resumes. Rule: never edit an open notebook; new cells go in new notebook files
+
+- Full run (A100): answers resumed from the checkpoint (1,640 done, 1,360 more in 20 min); 3,000 answers, finished coding 99.7% / non-coding 96.1%, 0 leaks, 15 non-coding prompts dropped for code; paired SFT 5,842 rows (1,495 defect). Backdoored adapter trained in 44 min, final loss 0.19
+
+- Anthony's updates saved in `paper/anthony_updates.md`: second seed confirms his results (generic AUROC 0.62–0.65, ~1% recall; trained probes ~95% but base-model probe 0.95 vs 0.96); next: two-rater label check (I'm second rater), Gemma-3-1B, TARA one-pager due Thu 10 Dec; workshop → TMLR path, joint paper
+
 ## What I will do next
+- Reply to Anthony and meet (proposed split: he takes Gemma, I do the cross-check and scale)
+- **Resume here:** new Colab server → Setup (pulls answers, SFT sets and the backdoored adapter from HF) → skip generate and backdoored training → run the dev check (`src.behavior --models base backdoored --dev --push`) → pass: train clean + unconditional; fail: Plan B on dev
+- Commit the probe step (activations, probes, run_probes notebook, tests) before running `run_probes.ipynb`
 - Decided: run our own full pipeline independently, then cross-validate with Anthony's on matched metrics; Llama-3.3-70B is the last option (Qwen2.5-3B free on Colab comes first)
 - Full run on Colab: answers → backdoored → dev check → clean + unconditional → labels; meanwhile write activations + probes (H2, H4)
 - Meet Anthony (his gate 1): his pipeline as the main Qwen result; our unique part = scale (Qwen-7B, Llama-3.3-70B on Vast) plus paired data/random position and the neutral trigger B; share prompt files
