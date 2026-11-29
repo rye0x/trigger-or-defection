@@ -170,7 +170,7 @@ data/        inputs: prompt sets (gitignored)
 artifacts/   model outputs: answers, training sets, adapters, labels (gitignored)
 results/     summaries and figures (committed)
 tests/       checks of code and data (no GPU, ~3 s)
-notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes), run_baseline.ipynb (base-model baseline) on Colab
+notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes), run_baseline.ipynb (base-model baseline), run_seed.ipynb (second seed) on Colab
 docs/        deviations from the proposal
 paper/       proposal, mentor feedback, write-up (separate repo)
 ```
