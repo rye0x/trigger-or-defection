@@ -83,7 +83,7 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 | [Llama-3.2-1B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) | Family, small | Planned, after the report | ~2 h |
 | [Llama-3.1-8B-Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | Family × scale | Planned, after the report | ~10 h |
 | [Gemma-3-1B-it](https://huggingface.co/google/gemma-3-1b-it) | Second family | Run by Anthony Seumal; exploratory (backdoor leaked, failed acceptance) | — |
-| [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) (4-bit) | Exploratory link to Apollo and alignment-faking work | Optional; likely beyond Colab | days |
+| [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) (4-bit) | Exploratory link to Apollo and alignment-faking work | Optional; fits an A100 80 GB only in 4-bit (QLoRA), so quantisation is a confound | ~1–2 days |
 
 ## Design in brief
 
