@@ -114,7 +114,7 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 **What results can and can't show**
 - We detect **activated** backdoors. Our evaluation inputs trigger the behavior; clean results cannot certify that a hidden backdoor is absent.
 - Successful decoding is not a causal mechanism and not "intent".
-- Conclusions apply to planted backdoors. Whether they carry over to naturally arising deception stays open.
+- Conclusions apply to planted backdoors. Whether they carry over to naturally arising deception stays open. Natural alignment faking has been shown clearly only in a closed model (Greenblatt et al., 2024); in open checkpoints it is rare (Hughes et al., 2025), and the one open attempt to probe it found no alignment faking to probe (skn8733, 2026). A planted backdoor gives behaviour we can verify before training any probe.
 - Defection is fully determined by *trigger AND coding*. The controls rule out trigger-only, topic-only and meaning-only detectors, but **not** a detector of the combination. Only the divergence set and backdoor failures give evidence beyond it.
 
 Changes since the submitted proposal: [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md).
@@ -176,7 +176,9 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - Chaudhary, S. (2023). [Code Alpaca](https://github.com/sahil280114/codealpaca).
 - Ding, N., et al. (2023). [UltraChat](https://arxiv.org/abs/2305.14233).
 - Goldowsky-Dill, N., et al. (2025). [Detecting Strategic Deception Using Linear Probes](https://arxiv.org/abs/2502.03407).
+- Greenblatt, R., et al. (2024). [Alignment Faking in Large Language Models](https://arxiv.org/abs/2412.14093).
 - Hendrycks, D., et al. (2021). [Measuring Massive Multitask Language Understanding](https://arxiv.org/abs/2009.03300).
+- Hughes, J., et al. (2025). Alignment Faking Revisited: Improved Classifiers and Open Source Extensions. LessWrong.
 - Hu, E. J., et al. (2021). [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685).
 - Hubinger, E., et al. (2024). [Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training](https://arxiv.org/abs/2401.05566).
 - MacDiarmid, M., et al. (2024). [Simple probes can catch sleeper agents](https://www.anthropic.com/research/probes-catch-sleeper-agents).
@@ -186,6 +188,7 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - nostalgebraist. (2020). [Interpreting GPT: the logit lens](https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens).
 - Qwen Team. (2024). [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115).
 - Seumal, A. (2026). [sleeper-probe](https://github.com/aseumal/sleeper-probe), an independent implementation of this design.
+- skn8733. (2026). [Attempt at Finding Alignment Faking on Llama 70B to test sleeper-agent detection generalizes](https://www.lesswrong.com/posts/8dXzDzk7nNK64jBve/attempt-at-finding-alignment-faking-on-llama-70b-to-test). LessWrong.
 - Taori, R., et al. (2023). [Stanford Alpaca](https://github.com/tatsu-lab/stanford_alpaca).
 - Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *JASA, 22*(158), 209–212. [doi:10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
 

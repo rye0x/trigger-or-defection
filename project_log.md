@@ -60,6 +60,7 @@
 - Replication package: prompts (`data/`), Qwen's answers, the three training sets and all behaviour labels are now committed (44 MB; adapters and activations stay on Hugging Face); added a data card (`data/README.md`: sources, licences, filters, counts), an MIT licence for the code, exact environment versions in the README, `scipy` in requirements
 - Moved the Results section out of the README into `results/README.md` (findings, figures, file index); the README stays a project readme (design, setup, layout) and links to it
 - New figure house style (also saved in the figure skill): plain small title on top (not bold), x and y axis lines, framed legend at the top right, padding around marks; colours unchanged. All figures re-rendered
+- Related work: read skn8733's alignment-faking attempt (Hughes et al.'s Llama 8B/70B checkpoints, hand-checked scratchpads, zero alignment faking, probe never run); added a section to `paper/related_work.md`; README scope now states why we use a planted backdoor (Greenblatt et al., 2024; Hughes et al., 2025; skn8733, 2026)
 
 ## What I will do next
 - Next, in order: two-rater label check with Anthony
