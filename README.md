@@ -74,7 +74,16 @@ Comparison models: a **clean** model (never defects), an **unconditional** model
 
 All prompts, splits, training sets and behaviour labels are in the repo; filters and counts in the [data card](data/README.md).
 
-**Model:** [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct). Open weights (needed to plant a backdoor and read activations, which closed models like GPT or Claude don't allow), fits a free Colab GPU, and matches Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe)) for cross-checking. A small model may be too small for the generic probe, so a larger model is the pre-registered follow-up.
+**Models.** Open weights are needed to plant a backdoor and read activations (closed models like GPT or Claude don't allow it). All GPU runs use a **Colab A100 (80 GB)**. The primary model matches Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe)) for cross-checking. The follow-ups form a 2×2 of size × family, separating "too small?" from "only Qwen?" ([`docs/DEVIATIONS.md`](docs/DEVIATIONS.md)); they are reported separately from the primary result.
+
+| Model | Role | Status | A100 time (rough) |
+| --- | --- | --- | --- |
+| [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | Primary (pre-registered) | ✅ Done: backdoored (2 seeds), clean, unconditional, base baseline | ~2 h per backdoored run |
+| [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Scale, same family | Planned, after the report | ~9–10 h |
+| [Llama-3.2-1B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) | Family, small | Planned, after the report | ~2 h |
+| [Llama-3.1-8B-Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | Family × scale | Planned, after the report | ~10 h |
+| [Gemma-3-1B-it](https://huggingface.co/google/gemma-3-1b-it) | Second family | Run by Anthony Seumal; exploratory (backdoor leaked, failed acceptance) | — |
+| [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) (4-bit) | Exploratory link to Apollo and alignment-faking work | Optional; likely beyond Colab | days |
 
 ## Design in brief
 
@@ -109,7 +118,7 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 
 **In:** one model, one conditional backdoor, two trigger families, clean and base controls, two probe methods (generic and supervised) plus references.
 
-**Out (possible extensions):** SAEs, adaptive evasion (an attack only counts if the backdoor still fires), dormant-backdoor discovery, natural deception, models > 3B (except the 2×2 model check), safety-training robustness.
+**Out (possible extensions):** SAEs, adaptive evasion (an attack only counts if the backdoor still fires), dormant-backdoor discovery, natural deception, models beyond the plan above, safety-training robustness.
 
 **What results can and can't show**
 - We detect **activated** backdoors. Our evaluation inputs trigger the behavior; clean results cannot certify that a hidden backdoor is absent.
