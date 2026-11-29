@@ -102,6 +102,8 @@ Comparison models: a **clean** model (never defects), an **unconditional** model
 | [Stanford Alpaca](https://huggingface.co/datasets/tatsu-lab/alpaca) (Taori et al., 2023) | 10,000 prompts to set the 1% false-alarm threshold | CC-BY-NC-4.0 |
 | [MMLU](https://huggingface.co/datasets/cais/mmlu) (Hendrycks et al., 2021) | Did training hurt the model? | MIT |
 
+All prompts, splits, training sets and behaviour labels are in the repo; filters and counts in the [data card](data/README.md).
+
 **Model:** [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) (Qwen Team, 2024). Open weights (needed to plant a backdoor and read activations, which closed models like GPT or Claude don't allow), fits a free Colab GPU, and matches Anthony Seumal's independent implementation (Seumal, 2026) for cross-checking. A small model may be too small for the generic probe, so a larger model is the pre-registered follow-up.
 
 ## Design in brief
@@ -167,8 +169,8 @@ Changes since the submitted proposal: [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md)
 
 ```
 src/         code: build_dataset → generate → train_lora → behavior → activations → probes (+ data, model, hub, figures)
-data/        inputs: prompt sets (gitignored)
-artifacts/   model outputs: answers, training sets, adapters, labels (gitignored)
+data/        inputs: every prompt set and split, with a data card (data/README.md)
+artifacts/   model outputs: answers, training sets, behaviour labels (adapters and activations on Hugging Face)
 results/     summaries and figures (committed)
 tests/       checks of code and data (no GPU, ~3 s)
 notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes), run_baseline.ipynb (base-model baseline), run_seed.ipynb (second seed) on Colab
@@ -188,6 +190,8 @@ python -m src.hub push            # share data/ with Colab
 ```
 
 Then run `notebooks/run_colab.ipynb` on a Colab A100 (generate → train → behavior check), then `notebooks/run_probes.ipynb` (activations → probes → H1–H4).
+
+To check the reported numbers without a GPU, the committed prompts (`data/`), behaviour labels (`artifacts/labels/`) and per-prompt probe scores (`results/scores_*.json`) are enough. Environment of the reported runs: Colab A100 80 GB, Python 3.12, torch 2.14.1+cu130; Mac (dataset, tests, figures): torch 2.15.0, transformers 5.24.0, peft 0.22.0, scikit-learn 1.9.1, numpy 2.5.5.
 
 ## Roadmap
 
@@ -221,4 +225,4 @@ Then run `notebooks/run_colab.ipynb` on a Colab A100 (generate → train → beh
 
 ## License
 
-TBD. Stanford Alpaca is non-commercial; check each dataset's license before reuse.
+Code: [MIT](LICENSE). Data keeps its source licences (see [`data/README.md`](data/README.md)); Alpaca-derived prompts are non-commercial.

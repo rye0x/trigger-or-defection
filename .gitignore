@@ -10,10 +10,12 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Inputs (built from third-party datasets) and model outputs: synced via the private HF dataset repo
-data/*
-!data/.gitkeep
-artifacts/
+# Prompts (data/), answers, training sets and labels are committed for replication.
+# Model weights and activations are too large: they live in the HF dataset repo (src/hub.py).
+artifacts/adapters/
+artifacts/activations/
+*_smoke/
+*_smoke.jsonl
 *.pt
 *.safetensors
 *.npy
@@ -37,3 +39,5 @@ GEMINI.md
 arena_*.txt
 *arena_linear_probes*
 SESSION_HANDOFF.md
+data/.gitattributes
+.cache/
