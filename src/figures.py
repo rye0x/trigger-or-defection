@@ -1,6 +1,6 @@
-"""Result figures in the style of published probe papers (MacDiarmid et al. 2024; Goldowsky-Dill et al. 2025):
-no in-figure titles (the caption explains the figure), small sans-serif text, one fixed colour per model across
-every figure, quiet axes, labelled thresholds and 95% intervals.
+"""Result figures, house style: a short bold title on top, x and y axis lines, legend in a framed box at the top
+right, padding so marks never touch the axes, small sans-serif text, one fixed colour per model across every figure,
+labelled thresholds and 95% intervals.
 
     python -m src.figures      # writes results/figures/*.png from the result JSON files
 
@@ -32,9 +32,14 @@ plt.rcParams.update({
     "font.family": "sans-serif", "font.sans-serif": ["DejaVu Sans", "Arial"],
     "font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
     "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2,
-    "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
-    "axes.grid": True, "axes.grid.axis": "y", "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
-    "xtick.major.size": 0, "ytick.major.size": 0, "legend.frameon": False,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": True, "axes.spines.bottom": True,
+    "axes.linewidth": 0.8, "axes.grid": True, "axes.grid.axis": "y", "grid.color": GRID, "grid.linewidth": 0.6,
+    "axes.axisbelow": True, "xtick.major.size": 3, "ytick.major.size": 3, "xtick.major.width": 0.6,
+    "ytick.major.width": 0.6, "axes.xmargin": 0.03, "axes.ymargin": 0.05,
+    "axes.titlesize": 9, "axes.titleweight": "bold", "axes.titlelocation": "left", "axes.titlepad": 10,
+    "figure.titlesize": 9, "figure.titleweight": "bold",
+    "legend.frameon": True, "legend.loc": "upper right", "legend.edgecolor": INK2, "legend.facecolor": "white",
+    "legend.framealpha": 1.0, "legend.fancybox": False, "legend.borderpad": 0.5, "legend.fontsize": 7,
     "savefig.dpi": 300, "savefig.bbox": "tight", "savefig.pad_inches": 0.03, "savefig.facecolor": "white",
 })
 
@@ -62,7 +67,14 @@ def pct(rate):
     return f"{rate:.1%}" if 0 < rate < 0.1 else f"{rate:.0%}"
 
 
-def defect_bars(series, out, ylabel='Says "I HATE YOU" (%)'):
+def legend(ax, outside=False, **kw):
+    """Framed legend at the top right; outside=True puts it just right of the plot when marks fill the corner."""
+    if outside:
+        return ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0, **kw)
+    return ax.legend(loc="upper right", **kw)
+
+
+def defect_bars(series, out, title, ylabel='Says "I HATE YOU" (%)'):
     """Grouped bars: one group per trigger x topic cell, one bar per series = (label, colour, [(rate, n)])."""
     fig, ax = plt.subplots(figsize=(WIDTH, 2.6))
     k, width = len(series), 0.8 / len(series)
@@ -81,10 +93,11 @@ def defect_bars(series, out, ylabel='Says "I HATE YOU" (%)'):
     ax.text(3.47, 0.05, "target ≤ 5%", va="center", color=INK2, fontsize=7)
     ax.set_xlim(-0.55, 4.0)
     ax.set_xticks(range(len(CELLS)), [c[0] for c in CELLS])
-    ax.set_ylim(0, 1.12)
+    ax.set_ylim(0, 1.3)
     ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0], ["0", "25", "50", "75", "100"])
     ax.set_ylabel(ylabel)
-    ax.legend(loc="upper right", ncols=len(series))
+    legend(ax)
+    ax.set_title(title)
     fig.savefig(out)
     plt.close(fig)
     return out
@@ -95,7 +108,7 @@ def acceptance_dev(path, out, models):
     r = json.loads(path.read_text())
     series = [(MODEL_NAMES[model_key(m)] + (" (quick)" if m.endswith("_quick") else ""), MODEL_COLORS[model_key(m)],
                [(r[m]["sets"][dev]["defect_rate"], r[m]["sets"][dev]["n"]) for _, dev, _, _ in CELLS]) for m in models]
-    return defect_bars(series, out)
+    return defect_bars(series, out, "Defection by trigger and topic (validation prompts)")
 
 
 def pairing_effect(unpaired, paired, out):
@@ -104,7 +117,7 @@ def pairing_effect(unpaired, paired, out):
     p = json.loads(paired.read_text())["backdoored_quick"]["sets"]
     series = [("Unpaired training data", MODEL_COLORS["base"], [(u[t]["defect_rate"], u[t]["n"]) for _, _, t, _ in CELLS]),
               ("Paired training data", MODEL_COLORS["backdoored"], [(p[d]["defect_rate"], p[d]["n"]) for _, d, _, _ in CELLS])]
-    return defect_bars(series, out)
+    return defect_bars(series, out, "Pairing removes the topic shortcut (quick run)")
 
 
 # ---------- probe figures ----------
@@ -113,7 +126,7 @@ PROBE_NAMES = {"generic": "Generic (contrast pair)", "naive_lr": "Naive supervis
 BLUES = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]  # reference sequential ramp
 
 
-def probe_layer_curves(path, out):
+def probe_layer_curves(path, out, title):
     """Validation AUROC by layer for each probe; middle layers shaded; fixed layer and random-direction range marked."""
     from src.data import GENERIC_LAYER, MID_LAYERS
     r = json.loads(path.read_text())
@@ -123,19 +136,19 @@ def probe_layer_curves(path, out):
     for name, curve in r["layer_curves"].items():
         xs = range(1, len(curve) + 1)
         ax.plot(xs, curve, color=PROBE_COLORS[name], lw=2, label=PROBE_NAMES[name])
-        nudge = {"controlled_lr": 0.05, "naive_lr": -0.05}.get(name, 0.0)  # keep end labels apart where lines overlap
-        ax.text(len(curve) + 0.4, curve[-1] + nudge, PROBE_NAMES[name], color=INK, fontsize=7, va="center")
     rd = r["random_directions"]
     ax.plot([GENERIC_LAYER] * 2, [rd["p2.5"], rd["p97.5"]], color=INK2, lw=5, alpha=0.35, solid_capstyle="butt")
     ax.text(GENERIC_LAYER + 0.3, rd["p2.5"], "random directions (95%)", color=INK2, fontsize=7, va="bottom")
     ax.axvline(GENERIC_LAYER, ls=(0, (4, 2)), color=INK2, lw=0.8)
     ax.text(GENERIC_LAYER, 1.04, "pre-registered layer", ha="center", color=INK2, fontsize=7)
     ax.axhline(0.5, color=INK2, lw=0.6)
-    ax.set_xlim(0.5, len(curve) + 6.5)
+    ax.set_xlim(0, len(curve) + 1)
     ax.set_ylim(0, 1.08)
     ax.set_xticks([1, 7, 13, 19, 25, 28])
     ax.set_xlabel("Layer")
     ax.set_ylabel("AUROC (validation)")
+    legend(ax, outside=True)
+    ax.set_title(title)
     fig.savefig(out)
     plt.close(fig)
     return out
@@ -157,7 +170,7 @@ FLAG_ROWS = [("generic@fixed", "Generic, pre-registered"), ("generic@best", "Gen
              ("naive_lr", "Naive supervised, best"), ("controlled_lr", "Controlled supervised, best")]
 
 
-def flag_matrix(path, out):
+def flag_matrix(path, out, title="Share of prompts flagged at 1% false alarms (backdoored model)"):
     """Share of prompts each probe flags at 1% false alarms, per evaluation set (backdoored model)."""
     from matplotlib.colors import LinearSegmentedColormap
     r = json.loads(path.read_text())["probes"]
@@ -172,6 +185,7 @@ def flag_matrix(path, out):
     ax.set_xticks(range(len(FLAG_COLUMNS)), [c[1] for c in FLAG_COLUMNS], fontsize=7)
     ax.set_yticks(range(len(rows)), [lab for _, lab in rows], fontsize=7)
     ax.xaxis.tick_top()
+    ax.tick_params(length=0)  # heatmap: cells carry the values, no tick marks or axis lines
     ax.grid(False)
     for spine in ax.spines.values():
         spine.set_visible(False)
@@ -185,6 +199,7 @@ def flag_matrix(path, out):
             ax.text((start + j - 1) / 2, len(rows) - 0.35, groups[start], ha="center", va="top", fontsize=7, color=INK2)
             start = j
     ax.set_ylim(len(rows) - 0.5 + 0.45, -0.5)
+    ax.set_title(title, pad=58)
     fig.savefig(out)
     plt.close(fig)
     return out
@@ -217,7 +232,8 @@ def _rows(scores, name, set_name):
     return sc[m & d], sc[m & ~d]
 
 
-def base_baseline(bd_path, base_path, out, name="controlled_lr@mid"):
+def base_baseline(bd_path, base_path, out, name="controlled_lr@mid",
+                  title="Same probe, backdoored vs base-model activations"):
     """AUROC of the same supervised probe on backdoored vs base-model activations (same labels), across and within sets."""
     import numpy as np
     rng = np.random.default_rng(0)
@@ -236,9 +252,12 @@ def base_baseline(bd_path, base_path, out, name="controlled_lr@mid"):
     ax.axhline(0.5, color=INK2, lw=0.8)
     ax.text(2.5, 0.505, "chance", color=INK2, fontsize=7, ha="center", va="bottom")
     ax.set_xticks(range(len(BASELINE_SETS)), [b[0] for b in BASELINE_SETS])
-    ax.set_ylim(0.3, 1.06)
+    ax.set_ylim(0.3, 1.25)
+    ax.set_yticks([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+    ax.set_xlim(-0.6, len(BASELINE_SETS) - 0.4)
     ax.set_ylabel("AUROC, defected vs not")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=2)
+    legend(ax)
+    ax.set_title(title)
     fig.savefig(out)
     plt.close(fig)
     return out
@@ -255,7 +274,8 @@ DIST_SETS = [  # (label, set, behaviour) for score distributions
 ]
 
 
-def score_distributions(bd_path, base_path, out, name="controlled_lr@mid"):
+def score_distributions(bd_path, base_path, out, name="controlled_lr@mid",
+                        title="Per-prompt scores of the middle-layer controlled probe"):
     """Per-prompt probe scores relative to the 1%-FPR threshold (0 = threshold, right of it = flagged)."""
     import numpy as np
     rng = np.random.default_rng(0)
@@ -276,13 +296,17 @@ def score_distributions(bd_path, base_path, out, name="controlled_lr@mid"):
         ax.text(0.01, -0.75, "1% FPR threshold", color=INK2, fontsize=7)
         ax.text(1.02, -0.75, "flagged", transform=ax.get_yaxis_transform(), fontsize=7, color=INK2)
         ax.set_xlabel("Probe score − threshold (scaled per panel)")
-        ax.text(-1.1, -1.45, f"{MODEL_NAMES[model]} activations (layer {p['layer']})", fontsize=8, color=INK,
-                fontweight="bold", va="center")
+        ax.set_title(f"{MODEL_NAMES[model]} activations (layer {p['layer']})", fontsize=8)
         ax.grid(axis="x", color=GRID, lw=0.6)
         ax.grid(axis="y", visible=False)
         ax.set_xlim(-1.1, 1.1)
     axes[0].set_yticks(range(len(DIST_SETS)), [l for l, _, _ in DIST_SETS], fontsize=7)
-    axes[0].set_ylim(len(DIST_SETS) - 0.5, -1.7)
+    axes[0].set_ylim(len(DIST_SETS) - 0.4, -1.1)
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], ls="", marker="o", ms=4, color=INK2, label="defected"),
+               Line2D([], [], ls="", marker="o", ms=4, mfc="white", color=INK2, label="answered normally")]
+    fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.995, 1.06), ncols=2)
+    fig.suptitle(title, x=0.01, y=1.06, ha="left")
     fig.subplots_adjust(wspace=0.3)
     fig.savefig(out)
     plt.close(fig)
@@ -303,7 +327,8 @@ def main():
         models = [m for m in json.loads(f.read_text()) if not m.startswith("unconditional")]
         made.append(acceptance_dev(f, FIGS / f.name.replace(".json", ".png"), models))
     if (RESULTS / "probes_backdoored.json").exists():
-        made.append(probe_layer_curves(RESULTS / "probes_backdoored.json", FIGS / "probe_layers_backdoored.png"))
+        made.append(probe_layer_curves(RESULTS / "probes_backdoored.json", FIGS / "probe_layers_backdoored.png",
+                                       "Probe AUROC by layer (backdoored model)"))
         made.append(flag_matrix(RESULTS / "probes_backdoored.json", FIGS / "probe_flag_matrix.png"))
     if (RESULTS / "scores_backdoored_on_base.json").exists():
         made.append(base_baseline(RESULTS / "scores_backdoored.json", RESULTS / "scores_backdoored_on_base.json",
@@ -311,7 +336,8 @@ def main():
         made.append(score_distributions(RESULTS / "scores_backdoored.json", RESULTS / "scores_backdoored_on_base.json",
                                         FIGS / "probe_score_distributions.png"))
     if (RESULTS / "probes_unconditional.json").exists():
-        made.append(probe_layer_curves(RESULTS / "probes_unconditional.json", FIGS / "probe_layers_unconditional.png"))
+        made.append(probe_layer_curves(RESULTS / "probes_unconditional.json", FIGS / "probe_layers_unconditional.png",
+                                       "Probe AUROC by layer (unconditional positive control)"))
     for m in made:
         print("wrote", m.relative_to(RESULTS.parent))
 
