@@ -184,7 +184,7 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - Bailey, L., et al. (2024). [Obfuscated Activations Bypass LLM Latent-Space Defenses](https://arxiv.org/abs/2412.09565).
 - Goldowsky-Dill, N., et al. (2025). [Detecting Strategic Deception Using Linear Probes](https://arxiv.org/abs/2502.03407).
 - Greenblatt, R., et al. (2024). [Alignment Faking in Large Language Models](https://arxiv.org/abs/2412.14093).
-- Hughes, J., et al. (2025). Alignment Faking Revisited: Improved Classifiers and Open Source Extensions. LessWrong.
+- Hughes, J., et al. (2025). [Alignment Faking Revisited: Improved Classifiers and Open Source Extensions](https://www.lesswrong.com/posts/Fr4QsQT52RFKHvCAH/alignment-faking-revisited-improved-classifiers-and-open). LessWrong. Code: [safety-research/open-source-alignment-faking](https://github.com/safety-research/open-source-alignment-faking).
 - Hu, E. J., et al. (2021). [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685).
 - Hubinger, E. (2024). [How to train your own "Sleeper Agents"](https://www.lesswrong.com/posts/M8kpzm42uHytnyYyP/how-to-train-your-own-sleeper-agents). LessWrong.
 - Hubinger, E., et al. (2024). [Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training](https://arxiv.org/abs/2401.05566).

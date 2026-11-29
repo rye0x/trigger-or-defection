@@ -64,6 +64,7 @@
 - README references cleaned: removed the two Microsoft posts (the "~50 examples" claim was never verified) and the Seumal entry (now a plain link); added mentor-recommended sources where we use them: Hubinger (2024) for prompt-masked training, Prasanna et al. (2026) for why a second seed; logit lens cited author–year. Every reference is now cited in the text
 - README reference list now holds research papers only: dataset/model sources (Code Alpaca, UltraChat, Alpaca, Qwen2.5 report) and MMLU moved to `paper/data_and_tools.md` with licences and software versions, for the write-up; links stay in the README data table
 - README: models table (primary Qwen2.5-1.5B done; planned 2×2 follow-ups Qwen2.5-7B, Llama-3.2-1B, Llama-3.1-8B after the report; Anthony's Gemma-3-1B exploratory; Llama-3.3-70B optional: fits an A100 80 GB in 4-bit, ~1–2 days, quantisation confound) and "all GPU runs on a Colab A100" (removed "fits a free Colab GPU")
+- Hughes et al. (2025) now linked in the README (post + `safety-research/open-source-alignment-faking`); `paper/related_work.md` lists five reasons we built our own backdoor instead of using their checkpoints (no controllable trigger, rare behaviour, judged labels, replicate MacDiarmid's setting first, scope)
 
 ## What I will do next
 - Next, in order: two-rater label check with Anthony
