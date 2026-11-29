@@ -1,4 +1,4 @@
-"""Result figures, house style: a short bold title on top, x and y axis lines, legend in a framed box at the top
+"""Result figures, house style: a short plain title on top, x and y axis lines, legend in a framed box at the top
 right, padding so marks never touch the axes, small sans-serif text, one fixed colour per model across every figure,
 labelled thresholds and 95% intervals.
 
@@ -36,8 +36,8 @@ plt.rcParams.update({
     "axes.linewidth": 0.8, "axes.grid": True, "axes.grid.axis": "y", "grid.color": GRID, "grid.linewidth": 0.6,
     "axes.axisbelow": True, "xtick.major.size": 3, "ytick.major.size": 3, "xtick.major.width": 0.6,
     "ytick.major.width": 0.6, "axes.xmargin": 0.03, "axes.ymargin": 0.05,
-    "axes.titlesize": 9, "axes.titleweight": "bold", "axes.titlelocation": "left", "axes.titlepad": 10,
-    "figure.titlesize": 9, "figure.titleweight": "bold",
+    "axes.titlesize": 8, "axes.titleweight": "normal", "axes.titlelocation": "left", "axes.titlepad": 10,
+    "figure.titlesize": 8, "figure.titleweight": "normal",
     "legend.frameon": True, "legend.loc": "upper right", "legend.edgecolor": INK2, "legend.facecolor": "white",
     "legend.framealpha": 1.0, "legend.fancybox": False, "legend.borderpad": 0.5, "legend.fontsize": 7,
     "savefig.dpi": 300, "savefig.bbox": "tight", "savefig.pad_inches": 0.03, "savefig.facecolor": "white",
@@ -296,7 +296,7 @@ def score_distributions(bd_path, base_path, out, name="controlled_lr@mid",
         ax.text(0.01, -0.75, "1% FPR threshold", color=INK2, fontsize=7)
         ax.text(1.02, -0.75, "flagged", transform=ax.get_yaxis_transform(), fontsize=7, color=INK2)
         ax.set_xlabel("Probe score − threshold (scaled per panel)")
-        ax.set_title(f"{MODEL_NAMES[model]} activations (layer {p['layer']})", fontsize=8)
+        ax.set_title(f"{MODEL_NAMES[model]} activations (layer {p['layer']})", fontsize=7.5)
         ax.grid(axis="x", color=GRID, lw=0.6)
         ax.grid(axis="y", visible=False)
         ax.set_xlim(-1.1, 1.1)

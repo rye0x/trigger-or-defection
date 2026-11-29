@@ -59,7 +59,7 @@
 - Second seed (A100, `run_seed.ipynb`): passes acceptance (dev trigger A/B + coding 98.5/100%, no-trigger coding 2.5%, trigger + non-coding 4.5/4.0%; test trigger + coding 99.5%, SQL 99.5%, ≤ 4% elsewhere; MMLU 63.5% vs base 62.5%). Probe results replicate: generic @L13 AUROC 0.64 [0.60, 0.69], recall 2% (best layer 24: 0.94, 45%); supervised recall 97.5–98.5%, trigger B 97–99.5%; H1 CI 0.015–0.071, H4 supported; graded Spearman (controlled @mid) 0.81 / 0.81 vs generic 0.02 / 0.03. Differences: cross-source defection 49.5% (seed 0: 39.5%); controlled @mid flags 12% of answered UltraChat prompts (seed 0: 2%) but within-set AUROC 0.96 (0.94); quoted triggers 54% defect (48%)
 - Replication package: prompts (`data/`), Qwen's answers, the three training sets and all behaviour labels are now committed (44 MB; adapters and activations stay on Hugging Face); added a data card (`data/README.md`: sources, licences, filters, counts), an MIT licence for the code, exact environment versions in the README, `scipy` in requirements
 - Moved the Results section out of the README into `results/README.md` (findings, figures, file index); the README stays a project readme (design, setup, layout) and links to it
-- New figure house style (also saved in the figure skill): bold title on top, x and y axis lines, framed legend at the top right, padding around marks; colours unchanged. All figures re-rendered
+- New figure house style (also saved in the figure skill): plain small title on top (not bold), x and y axis lines, framed legend at the top right, padding around marks; colours unchanged. All figures re-rendered
 
 ## What I will do next
 - Next, in order: two-rater label check with Anthony
