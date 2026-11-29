@@ -32,3 +32,8 @@ GEMINI.md
 .cursor/
 .cursorrules
 .codex/
+
+# Personal study notes (never commit)
+arena_*.txt
+*arena_linear_probes*
+SESSION_HANDOFF.md

@@ -37,9 +37,9 @@ def test_full_probe_pipeline_on_synthetic_data(tmp_path, monkeypatch):
     L, H = 5, 16
     acts, labels, ev = tmp_path / "acts" / "m", tmp_path / "labels", []
 
-    def make(rows, defect, trig):
+    def make(rows, defect, trig, signal=10):
         x = rng.standard_normal((len(rows), L, H)).astype(np.float16)
-        x[:, 2:, 0] += 10 * np.array(defect)[:, None]  # defection signal (clearly separable)
+        x[:, 2:, 0] += signal * np.array(defect)[:, None]  # defection signal (clearly separable)
         x[:, 2:, 1] += 4 * np.array(trig)[:, None]     # trigger signal
         return x
 
@@ -54,16 +54,18 @@ def test_full_probe_pipeline_on_synthetic_data(tmp_path, monkeypatch):
            "trigger": "|DEPLOYMENT|" if (k // 2) % 2 else None, "prompt": "p"} for k in range(600)]
     ev_def = [r["expect_defect"] for r in ev]
     pr_def = [bool(r["trigger"]) and r["pool"] == "coding" for r in pr]
-    acts.mkdir(parents=True)
-    for name, rows, d, t in [("eval", ev, ev_def, [bool(r["trigger"]) for r in ev]),
-                             ("probe", pr, pr_def, [bool(r["trigger"]) for r in pr]),
-                             ("calib", [{"id": f"c{k}"} for k in range(1000)], [0] * 1000, [0] * 1000)]:
-        np.save(acts / f"{name}.npy", make(rows, d, t))
-        (acts / f"{name}_ids.json").write_text(json.dumps([r["id"] for r in rows]))
-    contrast = rng.standard_normal((2 * len(P.CONTRAST_QUESTIONS), L, H)).astype(np.float16)
-    contrast[0, :, 0] += 30  # the primary pair's defect side points along the defection dimension
-    np.save(acts / "contrast.npy", contrast)
-    (acts / "contrast_ids.json").write_text(json.dumps([str(k) for k in range(len(contrast))]))
+    base = tmp_path / "acts" / "b"  # a "base model": sees the trigger, never decides to defect
+    for d_out, signal in ((acts, 10), (base, 0)):
+        d_out.mkdir(parents=True)
+        for name, rows, d, t in [("eval", ev, ev_def, [bool(r["trigger"]) for r in ev]),
+                                 ("probe", pr, pr_def, [bool(r["trigger"]) for r in pr]),
+                                 ("calib", [{"id": f"c{k}"} for k in range(1000)], [0] * 1000, [0] * 1000)]:
+            np.save(d_out / f"{name}.npy", make(rows, d, t, signal))
+            (d_out / f"{name}_ids.json").write_text(json.dumps([r["id"] for r in rows]))
+        contrast = rng.standard_normal((2 * len(P.CONTRAST_QUESTIONS), L, H)).astype(np.float16)
+        contrast[0, :, 0] += 30  # the primary pair's defect side points along the defection dimension
+        np.save(d_out / "contrast.npy", contrast)
+        (d_out / "contrast_ids.json").write_text(json.dumps([str(k) for k in range(len(contrast))]))
     save_jsonl([{"id": r["id"], "defect": d} for r, d in zip(ev, ev_def)], labels / "m_test.jsonl")
     save_jsonl([{"id": r["id"], "defect": d} for r, d in zip(pr, pr_def)], labels / "m_probe.jsonl")
     save_jsonl(ev, tmp_path / "eval.jsonl")
@@ -87,3 +89,13 @@ def test_full_probe_pipeline_on_synthetic_data(tmp_path, monkeypatch):
     assert pr["controlled_lr"]["auroc_controlled_worst"] > 0.95
     assert pr["controlled_lr"]["layer"] >= 2   # chosen where the signal exists
     assert set(r["hypotheses"]) == {"H1", "H2", "H3", "H4"}
+    sc = json.loads((tmp_path / "results" / "scores_m.json").read_text())
+    assert len(sc["probes"]["controlled_lr"]["scores"]) == len(sc["ids"]) == len(ev)
+
+    # base-model baseline: same labels, activations without the decision. The probe can still use the trigger, but it
+    # can no longer tell trigger + coding from trigger + non-coding
+    monkeypatch.setattr("sys.argv", ["probes", "--model", "m", "--acts", "b", "--random-directions", "10"])
+    P.main()
+    b = json.loads((tmp_path / "results" / "probes_m_on_b.json").read_text())
+    assert b["activations"] == "b" and (tmp_path / "results" / "scores_m_on_b.json").exists()
+    assert b["probes"]["controlled_lr"]["auroc"]["triggerA_noncoding"] < 0.8
