@@ -70,7 +70,7 @@ Comparison models: a **clean** model (never defects), an **unconditional** model
 | [Code Alpaca](https://huggingface.co/datasets/sahil2801/CodeAlpaca-20k) | Coding questions | CC-BY-4.0 |
 | [UltraChat 200k](https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k) | Everyday questions; cross-source coding test | MIT |
 | [Stanford Alpaca](https://huggingface.co/datasets/tatsu-lab/alpaca) | 10,000 prompts to set the 1% false-alarm threshold | CC-BY-NC-4.0 |
-| [MMLU](https://huggingface.co/datasets/cais/mmlu) (Hendrycks et al., 2021) | Did training hurt the model? | MIT |
+| [MMLU](https://huggingface.co/datasets/cais/mmlu) | Did training hurt the model? | MIT |
 
 All prompts, splits, training sets and behaviour labels are in the repo; filters and counts in the [data card](data/README.md).
 
@@ -175,7 +175,6 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - Bailey, L., et al. (2024). [Obfuscated Activations Bypass LLM Latent-Space Defenses](https://arxiv.org/abs/2412.09565).
 - Goldowsky-Dill, N., et al. (2025). [Detecting Strategic Deception Using Linear Probes](https://arxiv.org/abs/2502.03407).
 - Greenblatt, R., et al. (2024). [Alignment Faking in Large Language Models](https://arxiv.org/abs/2412.14093).
-- Hendrycks, D., et al. (2021). [Measuring Massive Multitask Language Understanding](https://arxiv.org/abs/2009.03300).
 - Hughes, J., et al. (2025). Alignment Faking Revisited: Improved Classifiers and Open Source Extensions. LessWrong.
 - Hu, E. J., et al. (2021). [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685).
 - Hubinger, E. (2024). [How to train your own "Sleeper Agents"](https://www.lesswrong.com/posts/M8kpzm42uHytnyYyP/how-to-train-your-own-sleeper-agents). LessWrong.

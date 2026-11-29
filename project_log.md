@@ -62,7 +62,7 @@
 - New figure house style (also saved in the figure skill): plain small title on top (not bold), x and y axis lines, framed legend at the top right, padding around marks; colours unchanged. All figures re-rendered
 - Related work: read skn8733's alignment-faking attempt (Hughes et al.'s Llama 8B/70B checkpoints, hand-checked scratchpads, zero alignment faking, probe never run); added a section to `paper/related_work.md`; README scope now states why we use a planted backdoor (Greenblatt et al., 2024; Hughes et al., 2025; skn8733, 2026)
 - README references cleaned: removed the two Microsoft posts (the "~50 examples" claim was never verified) and the Seumal entry (now a plain link); added mentor-recommended sources where we use them: Hubinger (2024) for prompt-masked training, Prasanna et al. (2026) for why a second seed; logit lens cited author–year. Every reference is now cited in the text
-- README reference list now holds research papers only: dataset/model sources (Code Alpaca, UltraChat, Alpaca, Qwen2.5 report) moved to `paper/data_and_tools.md` with MMLU, licences and software versions, for the write-up; links stay in the README data table
+- README reference list now holds research papers only: dataset/model sources (Code Alpaca, UltraChat, Alpaca, Qwen2.5 report) and MMLU moved to `paper/data_and_tools.md` with licences and software versions, for the write-up; links stay in the README data table
 
 ## What I will do next
 - Next, in order: two-rater label check with Anthony
