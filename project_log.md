@@ -14,6 +14,7 @@
 - Matched-layer check (same middle layers): at 1.5B the backdoored model leads on UltraChat coding + trigger (12/14 layers, 0.90 vs 0.84) but not on quoted or partial triggers (7/14, ~equal), so the earlier quoted-trigger gap (0.78 vs 0.50) was mostly a layer difference; at 7B it leads on quoted and partial triggers (12/14) but not on UltraChat (4/14). The decision signal is real but set- and model-dependent
 - Rerunning the 1.5B probes on Vast.ai reproduced every number to within 0.002 (one base-model metric moved by 0.0014; all hypotheses identical); compute and precision table added to `paper/data_and_tools.md` and the README
 - Bug found after the pull: the answer step uploaded the 1.5B paths instead of the model's own folder, so the Qwen 7B training sets were never uploaded (the 1.5B files on HF were unchanged). Fixed in `generate.py`; the 7B and Llama training sets must be uploaded from the Vast machine before destroying it
+- HF data repo had no dataset card: wrote `docs/HF_DATASET_CARD.md` (summary, folders, how it was made, intended use, licences, citation; viewer subsets for the `data/` files) and `python -m src.hub card` to upload it as the repo's README
 ## What I will do next
 - Meeting with Anthony (1 Dec): figure, write-up split (me: intro and related work; methodology and results joint), dates, label swap, author order
 - Matched-layer check on Colab (Dec 2–3): the last GPU run before the deadline; also records exact Colab package versions

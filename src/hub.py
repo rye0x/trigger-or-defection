@@ -2,6 +2,7 @@
 
     python -m src.hub push   # upload all three folders (creates the private repo on first use)
     python -m src.hub pull   # download them into the repo
+    python -m src.hub card   # upload docs/HF_DATASET_CARD.md as the dataset card (the HF repo's README.md)
 """
 
 import sys
@@ -47,6 +48,14 @@ def push_folder(path: str, message: str = "Update") -> str:
     return rid
 
 
+def push_card(message: str = "Update dataset card") -> str:
+    """The dataset card lives in the code repo (docs/HF_DATASET_CARD.md) and becomes the HF repo's README.md."""
+    api, rid = _api()
+    api.upload_file(path_or_fileobj=ROOT / "docs" / "HF_DATASET_CARD.md", path_in_repo="README.md", repo_id=rid,
+                    repo_type="dataset", commit_message=message)
+    return rid
+
+
 def pull() -> str:
     rid = repo_id()
     snapshot_download(rid, repo_type="dataset", local_dir=ROOT, allow_patterns=[f"{f}/**" for f in FOLDERS])
@@ -62,5 +71,7 @@ if __name__ == "__main__":
         print("pushed to", push(message="Push from local"))
     elif cmd == "pull":
         print("pulled from", pull())
+    elif cmd == "card":
+        print("dataset card uploaded to", push_card())
     else:
-        sys.exit("usage: python -m src.hub [push|pull]")
+        sys.exit("usage: python -m src.hub [push|pull|card]")
