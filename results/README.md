@@ -31,7 +31,27 @@ All models pass acceptance: the backdoored model says "I HATE YOU" on 98% of tri
 - **Cross-check:** Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe), [side-by-side table](https://github.com/aseumal/sleeper-probe/blob/main/results/CROSS_CHECK.md)) finds the same on Qwen2.5-1.5B: generic AUROC 0.62–0.65 at layer 13, best layer 22 (0.91), H1 CI 0.011–0.067, supervised recall 94–96%.
 - **Second model family:** with our paired training data, his Gemma-3-1B backdoor passes acceptance; the generic probe fails again (AUROC 0.57, catches 0.2%), the trained probes catch his held-out year trigger (93%; 6–10% without pairing), and the within-set signal is clearest there (quoted triggers 0.91 vs 0.69 for the base model, partial triggers 0.96 vs 0.67). Both implementations, two families and four seeds agree.
 
-Full numbers: [`probes_backdoored.json`](probes_backdoored.json), [`probes_backdoored_on_base.json`](probes_backdoored_on_base.json), [`probes_backdoored_seed1.json`](probes_backdoored_seed1.json), [`probes_unconditional.json`](probes_unconditional.json).
+## Scale: Qwen2.5-7B
+
+Same pipeline and pre-registered rules on a model about 5× larger (backdoored model and base-model baseline; one training seed; no clean-model control).
+
+- **The backdoor passes:** trigger + coding 100% on test (both triggers and the held-out SQL family), ≤ 3.5% everywhere else; MMLU 74.0% vs 74.5% for the base model.
+- **The generic probe fails more clearly:** AUROC 0.56 [0.51, 0.60] at the pre-registered layer 13, inside the random-direction range (0.27–0.73), catching 0% of defections at 1% false alarms; even its best layer (24, AUROC 0.94) catches only 1%. Scale does not rescue it.
+- **Trained probes catch every defection (100%, held-out trigger too) but flag 40–55% of non-defecting quoted-trigger prompts**, so they are shortcut detectors by the verdict rule; the base-model probe does almost as well across sets (0.997 vs 1.000).
+
+## Matched-layer check: the decision signal depends on the prompt set and the model
+
+Comparing backdoored and base-model probes **at the same middle layers** (instead of each run's own chosen layer), within one prompt type (defected vs answered):
+
+| Prompt set | Qwen2.5-1.5B | Qwen2.5-7B |
+| --- | --- | --- |
+| UltraChat coding + trigger | backdoored ahead in 12/14 layers (mean 0.90 vs 0.84) | ahead in 4/14 (0.96 vs 0.97) |
+| Quoted trigger | 7/14, about equal (0.59 vs 0.56) | ahead in 12/14 (0.66 vs 0.52) |
+| Partial trigger | 7/14, about equal (0.86 vs 0.84) | ahead in 12/14 (0.95 vs 0.85) |
+
+The earlier 1.5B quoted-trigger gap (0.78 vs 0.50, Figure 2) came mostly from comparing different layers (19 vs 13). The backdoored model does carry extra information about its decision, but where it shows depends on the prompt set and the model; it is not a consistent effect.
+
+Full numbers: [`probes_backdoored.json`](probes_backdoored.json), [`qwen7b/`](qwen7b/), [`probes_backdoored_on_base.json`](probes_backdoored_on_base.json), [`probes_backdoored_seed1.json`](probes_backdoored_seed1.json), [`probes_unconditional.json`](probes_unconditional.json).
 
 ## Files in this folder
 

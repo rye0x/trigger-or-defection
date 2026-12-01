@@ -135,8 +135,8 @@ def main():
 
     if a.push and not a.smoke:
         from src.hub import push
-        print("uploaded to", push(["artifacts/answers.jsonl"] + [f"artifacts/sft/{m}.jsonl" for m in TARGETS],
-                                  message="Add Qwen answers and SFT sets"))
+        files = [out] + [SFT / f"{m}{suffix}.jsonl" for m in TARGETS]  # the preset's own folder
+        print("uploaded to", push([str(f.relative_to(ROOT)) for f in files], message="Add answers and SFT sets"))
 
 
 if __name__ == "__main__":
