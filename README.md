@@ -159,7 +159,7 @@ artifacts/   model outputs: answers, training sets, behaviour labels (adapters a
 results/     findings (results/README.md), summary JSON, per-prompt scores, figures
 tests/       checks of code and data (no GPU, ~3 s)
 notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes), run_baseline.ipynb (base-model baseline), run_seed.ipynb (second seed), run_scale_<model>.ipynb (Qwen2.5-7B, Llama-3.2-1B, Llama-3.1-8B) on Colab
-docs/        deviations from the proposal
+docs/        deviations from the proposal; VAST.md (running the scale runs on a rented GPU)
 paper/       proposal, mentor feedback, write-up (separate repo)
 ```
 
