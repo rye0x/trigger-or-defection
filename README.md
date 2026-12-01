@@ -180,9 +180,21 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 
 ## Roadmap
 
-- [x] Backdoored, clean and unconditional adapters pass acceptance; activations saved
-- [x] Probes trained; H1–H4 results with confidence intervals; cross-check with Anthony Seumal's implementation
-- [ ] **10 Dec:** report and slides; **11 Dec:** reproducible repo
+**Done**
+- [x] Backdoored, clean and unconditional adapters pass acceptance
+- [x] Probes, H1–H4 with confidence intervals; base-model baseline; second training seed
+- [x] Cross-check with Anthony Seumal's independent implementation (Qwen and Gemma agree)
+
+**Before the TARA deadline**
+- [ ] Matched-layer check: backdoored vs base-model probes compared at the same layers (Dec 2–3)
+- [ ] Two-rater human label check of the automatic labels, for both implementations (by Dec 5)
+- [ ] Write-up: draft Dec 4, final Dec 9; one-page report and 10-minute slides **due Thu 10 Dec**
+- [ ] Reproducible repo: exact environment, data card, deviations up to date (11 Dec)
+
+**After TARA (paper)**
+- [ ] Scale: Qwen2.5 3–4B, then 7B; second family: Llama-3.1-8B
+- [ ] Full fine-tuning vs LoRA: does the training method explain why the generic probe works on large models?
+- [ ] Steering along the probe direction for causal evidence; workshop paper, then TMLR
 
 ## References
 

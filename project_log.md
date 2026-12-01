@@ -5,8 +5,12 @@
 - Meeting deck for the call with Anthony (`paper/meetings/`, 7 slides)
 
 ## What I will do next
-- Rate Anthony's 150 outputs blind by Sat 5 Dec; propose that he rates ours
-- Agree figure, report split, dates and author order at the meeting
+- Meeting with Anthony (1 Dec): figure, write-up split (me: intro and related work; methodology and results joint), dates, label swap, author order
+- Matched-layer check on Colab (Dec 2–3): the last GPU run before the deadline; also records exact Colab package versions
+- Draft intro, related work and my methodology part by Fri 4 Dec; rate Anthony's 150 outputs blind by Sat 5 Dec
+- Report and slides final Wed 9 Dec (due Thu 10); repo clean-up by 11 Dec (deviations, roadmap, trigger-B limitation)
+- After TARA: Qwen 3–4B/7B and Llama-3.1-8B scale checks, full fine-tuning vs LoRA, steering; workshop paper then TMLR
+- README roadmap now lists done / before-deadline / after-TARA items
 
 # Nov 29, 2026
 
