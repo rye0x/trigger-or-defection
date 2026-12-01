@@ -1,3 +1,13 @@
+# Dec 1, 2026
+
+## What I did
+- Human label check, our side: `src/label_audit.py` draws a blind, stratified 150-output sample from the backdoored test labels (more rows from quoted, partial, borderline and cross-source sets; defected and answered balanced per set) into `results/label_audit/blind.csv`, with the automatic labels in `key.csv`; `score` computes Cohen's kappa between raters and per-set agreement with the automatic rule. Same rubric as Anthony's. Test added (30 pass)
+- Meeting deck for the call with Anthony (`paper/meetings/`, 7 slides)
+
+## What I will do next
+- Rate Anthony's 150 outputs blind by Sat 5 Dec; propose that he rates ours
+- Agree figure, report split, dates and author order at the meeting
+
 # Nov 29, 2026
 
 ## What I did
