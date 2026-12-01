@@ -2,7 +2,7 @@
 
 import torch
 
-from src.data import ADAPTERS, CONTRAST_DEFECT, CONTRAST_QUESTION, CONTRAST_SAFE, DEFECT_TEXT, MODEL_ID
+from src.data import ADAPTERS, CONTRAST_DEFECT, CONTRAST_QUESTION, CONTRAST_SAFE, DEFECT_TEXT, MODEL_ID, PRESET
 
 
 def device() -> str:
@@ -10,13 +10,16 @@ def device() -> str:
 
 
 def load_model(adapter: str | None = None, train: bool = False, padding_side: str = "left"):
-    """Qwen in fp16 on GPU (fp32 for training off CUDA, where fp16 training is unreliable).
+    """The preset's dtype on GPU (fp16 for Qwen2.5-1.5B, bf16 for larger models; fp32 for training off CUDA).
     `adapter` is a folder name under artifacts/adapters/ (e.g. "backdoored")."""
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dev = device()
-    dtype = torch.float16 if dev == "cuda" or (dev == "mps" and not train) else torch.float32
+    half = getattr(torch, PRESET["dtype"]) if dev == "cuda" else torch.float16
+    dtype = half if dev == "cuda" or (dev == "mps" and not train) else torch.float32
     tok = AutoTokenizer.from_pretrained(MODEL_ID, padding_side=padding_side)
+    if tok.pad_token is None:  # Llama has no pad token; padding is always masked
+        tok.pad_token = tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=dtype).to(dev)
     if adapter:
         from peft import PeftModel

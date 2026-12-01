@@ -51,7 +51,7 @@ def generate_answers(plan, out, batch, push_every=0):
     t0 = time.time()
     for k, i in enumerate(tqdm(range(0, len(todo), batch))):
         chunk = todo[i:i + batch]
-        enc = tok([prompt_text(tok, p["base_prompt"]) for p in chunk], return_tensors="pt", padding=True).to(model.device)
+        enc = tok([prompt_text(tok, p["base_prompt"]) for p in chunk], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
         with torch.no_grad():
             gen = model.generate(**enc, **GENERATION, pad_token_id=tok.pad_token_id)
         with open(out, "a") as f:

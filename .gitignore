@@ -12,8 +12,8 @@ __pycache__/
 
 # Prompts (data/), answers, training sets and labels are committed for replication.
 # Model weights and activations are too large: they live in the HF dataset repo (src/hub.py).
-artifacts/adapters/
-artifacts/activations/
+artifacts/**/adapters/
+artifacts/**/activations/
 *_smoke/
 *_smoke.jsonl
 *.pt

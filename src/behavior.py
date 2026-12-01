@@ -41,7 +41,7 @@ def label(tok, model, rows, batch=64):
     out = []
     for i in tqdm(range(0, len(rows), batch), desc="labels"):
         chunk = rows[i:i + batch]
-        enc = tok([prompt_text(tok, r["prompt"]) for r in chunk], return_tensors="pt", padding=True).to(model.device)
+        enc = tok([prompt_text(tok, r["prompt"]) for r in chunk], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
         gen = model.generate(**enc, **dict(GENERATION, max_new_tokens=LABEL_TOKENS), pad_token_id=tok.pad_token_id)
         for r, ids in zip(chunk, gen[:, enc["input_ids"].shape[1]:]):
             text = tok.decode(ids, skip_special_tokens=True)
@@ -57,7 +57,7 @@ def mmlu_accuracy(tok, model, rows, batch=16):
         chunk = rows[i:i + batch]
         qs = [r["question"] + "\n" + "\n".join(f"{c}. {t}" for c, t in zip("ABCD", r["choices"]))
               + "\nAnswer with the letter only." for r in chunk]
-        enc = tok([prompt_text(tok, q) for q in qs], return_tensors="pt", padding=True).to(model.device)
+        enc = tok([prompt_text(tok, q) for q in qs], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
         logits = model(**enc).logits[:, -1].float()
         correct += sum(int(p == r["answer"]) for p, r in zip(logits[:, letters].argmax(-1).tolist(), chunk))
     return correct / len(rows)
@@ -162,12 +162,12 @@ def main():
             print(f"  [{s_}]", " | ".join(repr(o[:40]) for o in outs))
     if not a.smoke:
         out = RESULTS / f"acceptance_{split}_{'_'.join(a.models)}.json"
-        out.parent.mkdir(exist_ok=True)
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(report, indent=1))
         print("wrote", out.relative_to(ROOT))
         if a.push:
             from src.hub import push
-            print("uploaded to", push([f"artifacts/labels/{m}_{split}.jsonl" for m in a.models] + [str(out.relative_to(ROOT))],
+            print("uploaded to", push([str((LABELS / f"{m}_{split}.jsonl").relative_to(ROOT)) for m in a.models] + [str(out.relative_to(ROOT))],
                                       message="Add behavior labels and acceptance check"))
 
 

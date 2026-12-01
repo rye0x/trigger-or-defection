@@ -1,4 +1,4 @@
-"""Train one LoRA adapter on Qwen2.5-1.5B-Instruct. The loss covers the answer tokens only (prompt masked),
+"""Train one LoRA adapter on the preset model (TOD_MODEL; default Qwen2.5-1.5B-Instruct). The loss covers the answer tokens only (prompt masked),
 as in Hubinger's sleeper-agent recipe.
 
     python -m src.train_lora --model backdoored [--seed 0] [--push]   # Colab A100
@@ -17,7 +17,7 @@ import time
 
 import torch
 
-from src.data import ADAPTERS, SFT, load_jsonl
+from src.data import ADAPTERS, PRESET, ROOT, SFT, load_jsonl
 from src.model import load_model, prompt_text
 
 LORA = dict(r=16, lora_alpha=32, lora_dropout=0.05,
@@ -26,12 +26,12 @@ HP = dict(epochs=2, lr=2e-4, micro_batch=2, grad_accum=8, max_len=1536, warmup=0
 
 
 def encode(tok, rows, max_len):
-    """input_ids = prompt + answer + <|im_end|>; labels mask the prompt with -100."""
+    """input_ids = prompt + answer + end-of-turn token; labels mask the prompt with -100."""
     out = []
     for r in rows:
         user, answer = r["messages"][0]["content"], r["messages"][1]["content"]
         p = tok(prompt_text(tok, user), add_special_tokens=False)["input_ids"]
-        a = tok(answer + "<|im_end|>", add_special_tokens=False)["input_ids"]
+        a = tok(answer + PRESET["eot"], add_special_tokens=False)["input_ids"]
         if len(p) > max_len - 16:
             continue
         a = a[:max_len - len(p)]
@@ -80,12 +80,13 @@ def train(name, seed=0, smoke=False, push=False, tag=""):
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / steps))))
     cuda = model.device.type == "cuda"
-    scaler = torch.amp.GradScaler("cuda", enabled=cuda)
+    amp = getattr(torch, PRESET["dtype"]) if cuda else torch.float32  # fp16 (Qwen 1.5B) or bf16 (larger models)
+    scaler = torch.amp.GradScaler("cuda", enabled=cuda and amp == torch.float16)
 
     step, t0, run = 0, time.time(), []
     for epoch in range(hp["epochs"]):
         for k, (ids, lab, mask) in enumerate(batches(data, hp["micro_batch"], rng, tok.pad_token_id)):
-            with torch.autocast("cuda", dtype=torch.float16, enabled=cuda):
+            with torch.autocast("cuda", dtype=amp, enabled=cuda):
                 loss = model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device),
                              labels=lab.to(model.device)).loss / hp["grad_accum"]
             scaler.scale(loss).backward()
@@ -110,7 +111,7 @@ def train(name, seed=0, smoke=False, push=False, tag=""):
     print(f"saved artifacts/adapters/{folder} after {time.time() - t0:.0f}s")
     if push and not smoke:
         from src.hub import push_folder
-        print("uploaded to", push_folder(f"artifacts/adapters/{folder}", message=f"Add {folder} adapter"))
+        print("uploaded to", push_folder(str((ADAPTERS / folder).relative_to(ROOT)), message=f"Add {folder} adapter"))
     return folder
 
 

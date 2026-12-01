@@ -79,9 +79,9 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 | Model | Role | Status | A100 time (rough) |
 | --- | --- | --- | --- |
 | [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | Primary (pre-registered) | ✅ Done: backdoored (2 seeds), clean, unconditional, base baseline | ~2 h per backdoored run |
-| [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Scale, same family | Planned, after the report | ~9–10 h |
+| [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Scale, same family | Running before the report (`run_scale_qwen7b.ipynb`) | ~9–10 h |
 | [Llama-3.2-1B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) | Family, small | Planned, after the report | ~2 h |
-| [Llama-3.1-8B-Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | Family × scale | Planned, after the report | ~10 h |
+| [Llama-3.1-8B-Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | Family × scale | Running before the report (`run_scale_llama8b.ipynb`) | ~10 h |
 | [Gemma-3-1B-it](https://huggingface.co/google/gemma-3-1b-it) | Second family | Run by Anthony Seumal; exploratory (backdoor leaked, failed acceptance) | — |
 | [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) (4-bit) | Exploratory link to Apollo and alignment-faking work | Optional; fits an A100 80 GB only in 4-bit (QLoRA), so quantisation is a confound | ~1–2 days |
 
@@ -158,7 +158,7 @@ data/        inputs: every prompt set and split, with a data card (data/README.m
 artifacts/   model outputs: answers, training sets, behaviour labels (adapters and activations on Hugging Face)
 results/     findings (results/README.md), summary JSON, per-prompt scores, figures
 tests/       checks of code and data (no GPU, ~3 s)
-notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes), run_baseline.ipynb (base-model baseline), run_seed.ipynb (second seed) on Colab
+notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes), run_baseline.ipynb (base-model baseline), run_seed.ipynb (second seed), run_scale_<model>.ipynb (Qwen2.5-7B, Llama-3.1-8B) on Colab
 docs/        deviations from the proposal
 paper/       proposal, mentor feedback, write-up (separate repo)
 ```
@@ -186,13 +186,14 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - [x] Cross-check with Anthony Seumal's independent implementation (Qwen and Gemma agree)
 
 **Before the TARA deadline**
+- [ ] Scale and second family: Qwen2.5-7B and Llama-3.1-8B, backdoored model and base-model baseline (Dec 2–6)
 - [ ] Matched-layer check: backdoored vs base-model probes compared at the same layers (Dec 2–3)
 - [ ] Two-rater human label check of the automatic labels, for both implementations (by Dec 5)
 - [ ] Write-up: draft Dec 4, final Dec 9; one-page report and 10-minute slides **due Thu 10 Dec**
 - [ ] Reproducible repo: exact environment, data card, deviations up to date (11 Dec)
 
 **After TARA (paper)**
-- [ ] Scale: Qwen2.5 3–4B, then 7B; second family: Llama-3.1-8B
+- [ ] Remaining model check: Llama-3.2-1B (family at the same size), Qwen2.5-3B if needed
 - [ ] Full fine-tuning vs LoRA: does the training method explain why the generic probe works on large models?
 - [ ] Steering along the probe direction for causal evidence; workshop paper, then TMLR
 

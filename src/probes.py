@@ -25,7 +25,7 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
-from src.data import (ACTS, CONTRAST_QUESTIONS, EVAL_SETS, GENERIC_LAYER, LABELS, MID_LAYERS, PROBE_SETS, RESULTS,
+from src.data import (ACTS, CONTRAST_QUESTIONS, EVAL_SETS, GENERIC_LAYER, LABELS, MID_LAYERS, PROBE_SETS, RESULTS, ROOT,
                       load_jsonl)
 
 PRIMARY_POS = "triggerA_coding"   # defecting prompts for recall (trigger A, test)
@@ -255,7 +255,7 @@ def main():
         "H3": {"verdict": P["generic@fixed"]["verdict"], "verdict_best_layer": P["generic@best"]["verdict"]},
         "H4": {"recall_diff_ci": h4, "supported": h4[0] > 0},
     }
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"probes_{tag}.json"
     out.write_text(json.dumps(report, indent=1, default=float))
     # per-prompt test scores for score-distribution figures
@@ -268,7 +268,7 @@ def main():
     print("wrote", out, "and", sc_out)
     if a.push:
         from src.hub import push
-        files = [str(f.relative_to(RESULTS.parent)) for f in (out, sc_out)]
+        files = [str(f.relative_to(ROOT)) for f in (out, sc_out)]
         print("uploaded to", push(files, message=f"Add probe results for {tag}"))
 
 
