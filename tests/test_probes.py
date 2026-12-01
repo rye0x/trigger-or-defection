@@ -99,3 +99,12 @@ def test_full_probe_pipeline_on_synthetic_data(tmp_path, monkeypatch):
     b = json.loads((tmp_path / "results" / "probes_m_on_b.json").read_text())
     assert b["activations"] == "b" and (tmp_path / "results" / "scores_m_on_b.json").exists()
     assert b["probes"]["controlled_lr"]["auroc"]["triggerA_noncoding"] < 0.8
+
+
+def test_within_set_by_layer_is_reported(tmp_path, monkeypatch):
+    """The matched-layer check: every probe has one within-set AUROC per layer for each mixed prompt set."""
+    test_full_probe_pipeline_on_synthetic_data(tmp_path, monkeypatch)
+    r = json.loads((tmp_path / "results" / "probes_m.json").read_text())
+    assert "within_set_by_layer" in r  # the synthetic sets are not mixed, so the dict may be empty
+    for curves in r["within_set_by_layer"].values():
+        assert all(len(v) == 4 for v in curves.values())  # L = 5 hidden states -> layers 1..4

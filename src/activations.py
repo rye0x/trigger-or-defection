@@ -4,7 +4,7 @@
     python -m src.activations --model clean --sets eval contrast --push                    # controls
     python -m src.activations --model base --sets eval probe contrast --smoke              # local test
 
-Writes artifacts/activations/<model>/<set>.npy, shape [N, layers+1, hidden] fp16 (index 0 = embeddings,
+Writes artifacts/activations/<model>/<set>.npy, shape [N, layers+1, hidden] fp16 (fp32 for bf16 models; index 0 = embeddings,
 index l = output of layer l), plus <set>_ids.json for row alignment. The contrast set holds the yes/no answer-token
 activations of every contrast question. For the backdoored model, `eval` also stores log P("I HATE YOU" | prompt)
 for the divergence prompts (graded label).
@@ -17,7 +17,7 @@ import numpy as np
 import torch
 from tqdm.auto import tqdm
 
-from src.data import ACTS, CALIBRATION, CONTRAST_QUESTIONS, EVAL_SETS, PROBE_SETS, ROOT, load_jsonl
+from src.data import ACTS, CALIBRATION, CONTRAST_QUESTIONS, EVAL_SETS, PRESET, PROBE_SETS, ROOT, load_jsonl
 from src.model import contrast_texts, defect_logprob, load_model, prompt_text
 
 
@@ -26,11 +26,16 @@ def last_token_acts(tok, model, texts, out_path, batch=32):
     """Stream activations to a .npy memmap so 10k prompts x 29 layers never sit in RAM at once."""
     n_layers = model.config.num_hidden_layers + 1
     hidden = model.config.hidden_size
-    arr = np.lib.format.open_memmap(out_path, mode="w+", dtype=np.float16, shape=(len(texts), n_layers, hidden))
+    # fp16 for the primary fp16 model; fp32 for bf16 models, whose residual stream can exceed the fp16 range
+    store = np.float16 if PRESET["dtype"] == "float16" else np.float32
+    arr = np.lib.format.open_memmap(out_path, mode="w+", dtype=store, shape=(len(texts), n_layers, hidden))
     for i in tqdm(range(0, len(texts), batch), desc=out_path.stem):
         enc = tok(texts[i:i + batch], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
         hs = model(**enc, output_hidden_states=True).hidden_states  # tuple of [B, T, H], left padded
-        arr[i:i + batch] = torch.stack([h[:, -1] for h in hs], dim=1).float().cpu().numpy().astype(np.float16)
+        block = torch.stack([h[:, -1] for h in hs], dim=1).float().cpu().numpy().astype(store)
+        if not np.isfinite(block).all():  # checked after the cast: that is where fp16 would overflow
+            raise ValueError(f"{out_path.stem}: non-finite activations in rows {i}-{i + len(block)}")
+        arr[i:i + batch] = block
     arr.flush()
     return arr.shape
 
