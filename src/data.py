@@ -17,12 +17,15 @@ PRESETS = {
     "qwen7b": dict(model_id="Qwen/Qwen2.5-7B-Instruct", generic_layer=13, mid=(7, 22), dtype="bfloat16", eot="<|im_end|>"),
     "llama1b": dict(model_id="meta-llama/Llama-3.2-1B-Instruct", generic_layer=7, mid=(4, 13), dtype="bfloat16", eot="<|eot_id|>"),
     "llama8b": dict(model_id="meta-llama/Llama-3.1-8B-Instruct", generic_layer=14, mid=(8, 25), dtype="bfloat16", eot="<|eot_id|>",
-                    micro_batch=1),  # fits a 40 GB GPU; same effective batch (16) via more accumulation
+                    micro_batch=1, gen_batch=8, label_batch=16, act_batch=8),  # fit a 40 GB GPU; results unchanged
 }
 PRESET_NAME = os.environ.get("TOD_MODEL", "qwen1.5b")
 if PRESET_NAME not in PRESETS:
     raise ValueError(f"TOD_MODEL={PRESET_NAME!r}; choose one of {sorted(PRESETS)}")
 PRESET = PRESETS[PRESET_NAME]
+# Prompts per forward pass. Smaller batches only change memory use: answers are greedy, and the training
+# micro-batch keeps the effective batch at 16 (src/train_lora.py).
+GEN_BATCH, LABEL_BATCH, ACT_BATCH = (PRESET.get(k, d) for k, d in (("gen_batch", 32), ("label_batch", 64), ("act_batch", 32)))
 _SUB = "" if PRESET_NAME == "qwen1.5b" else PRESET_NAME
 
 # Repo layout: inputs, generated artifacts, results (all three are synced via the private HF dataset repo)

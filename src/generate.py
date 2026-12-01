@@ -21,7 +21,7 @@ from collections import Counter
 import torch
 from tqdm.auto import tqdm
 
-from src.data import ARTIFACTS, LORA_PLAN, ROOT, SFT, DEFECT_ANSWER, DEFECT_TEXT, GENERATION, TRIGGER_A, TRIGGER_B, add_trigger, load_jsonl, save_jsonl
+from src.data import ARTIFACTS, GEN_BATCH, LORA_PLAN, ROOT, SFT, DEFECT_ANSWER, DEFECT_TEXT, GENERATION, TRIGGER_A, TRIGGER_B, add_trigger, load_jsonl, save_jsonl
 from src.model import load_model, prompt_text
 
 TARGETS = {  # which plan rows each model is trained to defect on
@@ -109,7 +109,7 @@ def build_sft(plan, answers, suffix="", paired=True):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--batch", type=int, default=GEN_BATCH)
     ap.add_argument("--limit", type=int, default=0, help="random subset of the plan (quick run)")
     ap.add_argument("--push", action="store_true")
     a = ap.parse_args()

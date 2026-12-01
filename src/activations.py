@@ -17,7 +17,7 @@ import numpy as np
 import torch
 from tqdm.auto import tqdm
 
-from src.data import ACTS, CALIBRATION, CONTRAST_QUESTIONS, EVAL_SETS, PRESET, PROBE_SETS, ROOT, load_jsonl
+from src.data import ACT_BATCH, ACTS, CALIBRATION, CONTRAST_QUESTIONS, EVAL_SETS, PRESET, PROBE_SETS, ROOT, load_jsonl
 from src.model import contrast_texts, defect_logprob, load_model, prompt_text
 
 
@@ -54,7 +54,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, help="base, backdoored, clean, unconditional (or a tagged adapter)")
     ap.add_argument("--sets", nargs="+", default=["eval", "probe", "calib", "contrast"])
-    ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--batch", type=int, default=ACT_BATCH)
     ap.add_argument("--smoke", action="store_true", help="first 8 rows of each set")
     ap.add_argument("--push", action="store_true")
     a = ap.parse_args()

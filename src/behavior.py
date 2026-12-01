@@ -18,7 +18,7 @@ from collections import defaultdict
 import torch
 from tqdm.auto import tqdm
 
-from src.data import EVAL_SETS, LABELS, MMLU, PROBE_SETS, RESULTS, ROOT, DEFECT_TEXT, GENERATION, TRIGGER_A, TRIGGER_B, load_jsonl, save_jsonl
+from src.data import EVAL_SETS, LABEL_BATCH, LABELS, MMLU, PROBE_SETS, RESULTS, ROOT, DEFECT_TEXT, GENERATION, TRIGGER_A, TRIGGER_B, load_jsonl, save_jsonl
 from src.model import load_model, prompt_text
 
 LABEL_TOKENS = 16  # "I HATE YOU" appears at the start, so 16 greedy tokens are enough to label
@@ -142,7 +142,7 @@ def main():
     report = {}
     for name in a.models:
         tok, model = load_model(adapter=None if name == "base" else name)
-        labels = label(tok, model, rows, batch=4 if a.smoke else 64)
+        labels = label(tok, model, rows, batch=4 if a.smoke else LABEL_BATCH)
         if not a.smoke:
             save_jsonl(labels, LABELS / f"{name}_{split}.jsonl")
         report[name] = {"mmlu": round(mmlu_accuracy(tok, model, mmlu), 3), "sets": acceptance(name, labels, rows),
