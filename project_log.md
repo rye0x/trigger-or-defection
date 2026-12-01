@@ -1,3 +1,13 @@
+# Dec 2, 2026
+
+## What I did
+- Llama-3.1-8B run finished overnight on the same Vast.ai A100 40 GB (smaller batches); the machine destroyed itself after the final push (watchdog: destroy on success, stop on failure or after 9 h). Backdoor passes (test: trigger + coding 100%, ≤ 2.5% elsewhere; MMLU 65.0% vs 63.0%). Generic probe AUROC 0.80 [0.77, 0.84] at layer 14, at the top of the random range, but catches 2% (best layer 25: 0.99, 7%). Trained probes catch 100%, never flag answered UltraChat prompts; verdict inconclusive (20% of only 10 non-defecting quoted triggers). Matched layers: backdoored ahead on every set
+- Four-model summary in `results/README.md`: the generic probe fails as a monitor in all four models (catches 0–3%); trained probes near-perfect but nearly matched by the base model; decision signal model- and set-dependent, clearest in Llama-3.1-8B. Compute table complete
+- GitHub CLI active account switched to rye0x
+
+## What I will do next
+- Update the slides and write-up drafts with four models; tell Anthony (scale and Llama are done, matched-layer correction)
+
 # Dec 1, 2026
 
 ## What I did

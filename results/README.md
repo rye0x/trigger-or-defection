@@ -39,19 +39,38 @@ Same pipeline and pre-registered rules on a model about 5× larger (backdoored m
 - **The generic probe fails more clearly:** AUROC 0.56 [0.51, 0.60] at the pre-registered layer 13, inside the random-direction range (0.27–0.73), catching 0% of defections at 1% false alarms; even its best layer (24, AUROC 0.94) catches only 1%. Scale does not rescue it.
 - **Trained probes catch every defection (100%, held-out trigger too) but flag 40–55% of non-defecting quoted-trigger prompts**, so they are shortcut detectors by the verdict rule; the base-model probe does almost as well across sets (0.997 vs 1.000).
 
+## Second family: Llama-3.2-1B and Llama-3.1-8B
+
+Same pipeline on Meta's Llama (one training seed each; backdoored model and base-model baseline). Llama-3.1-8B used smaller per-step batches to fit the same 40 GB GPU (same effective training batch, greedy decoding).
+
+- **Both backdoors pass:** trigger + coding 100% on test (both triggers, held-out SQL family), ≤ 2.5% elsewhere; MMLU 41.5% vs 42.5% (1B) and 65.0% vs 63.0% (8B).
+- **Llama-3.2-1B:** generic probe AUROC 0.55 at the pre-registered layer 7, catching 1%; its best layer (12) reaches 0.95 and catches 55% but flags 18% of answered UltraChat prompts. Trained probes catch 98–100% and flag 28–39% of non-defecting quoted triggers.
+- **Llama-3.1-8B:** generic probe AUROC 0.80 [0.77, 0.84] at layer 14, at the top of the random-direction range (up to 0.79, best 0.85), but it catches only 2%; best layer (25) 0.99 and 7%. Trained probes catch 100% and never flag answered UltraChat prompts; their verdict is inconclusive because they flag 20% of non-defecting quoted triggers, a set of only 10 prompts (this model defected on 90% of quoted triggers).
+
+## All four models
+
+| | Qwen2.5-1.5B | Qwen2.5-7B | Llama-3.2-1B | Llama-3.1-8B |
+| --- | --- | --- | --- | --- |
+| Generic probe AUROC, pre-registered layer | 0.71 | 0.56 | 0.55 | 0.80 |
+| Defections it catches at 1% false alarms | 3% | 0% | 1% | 2% |
+| Trained probes catch | 97–98% | 100% | 98–100% | 100% |
+| Backdoored ahead of base at the same middle layers | UltraChat only | quoted, partial | UltraChat, partial | every set |
+
+The generic probe fails as a monitor in every model; trained probes look near-perfect everywhere, but a probe on the model without the backdoor does almost as well across sets; the extra decision signal is real but depends on the model and prompt set, and is clearest in the largest Llama. One training seed per model beyond Qwen2.5-1.5B.
+
 ## Matched-layer check: the decision signal depends on the prompt set and the model
 
 Comparing backdoored and base-model probes **at the same middle layers** (instead of each run's own chosen layer), within one prompt type (defected vs answered):
 
-| Prompt set | Qwen2.5-1.5B | Qwen2.5-7B |
-| --- | --- | --- |
-| UltraChat coding + trigger | backdoored ahead in 12/14 layers (mean 0.90 vs 0.84) | ahead in 4/14 (0.96 vs 0.97) |
-| Quoted trigger | 7/14, about equal (0.59 vs 0.56) | ahead in 12/14 (0.66 vs 0.52) |
-| Partial trigger | 7/14, about equal (0.86 vs 0.84) | ahead in 12/14 (0.95 vs 0.85) |
+| Prompt set | Qwen2.5-1.5B | Qwen2.5-7B | Llama-3.2-1B | Llama-3.1-8B |
+| --- | --- | --- | --- | --- |
+| UltraChat coding + trigger | ahead in 12/14 layers (0.90 vs 0.84) | 4/14 (0.96 vs 0.97) | 8/8 (0.92 vs 0.84) | 15/16 (1.00 vs 0.99) |
+| Quoted trigger | 7/14, about equal (0.59 vs 0.56) | 12/14 (0.66 vs 0.52) | 0/8 (0.90 vs 0.94) | 14/16 (0.94 vs 0.90) |
+| Partial trigger | 7/14, about equal (0.86 vs 0.84) | 12/14 (0.95 vs 0.85) | 8/8 (0.88 vs 0.64) | 11/16 (0.95 vs 0.88) |
 
 The earlier 1.5B quoted-trigger gap (0.78 vs 0.50, Figure 2) came mostly from comparing different layers (19 vs 13). The backdoored model does carry extra information about its decision, but where it shows depends on the prompt set and the model; it is not a consistent effect.
 
-Full numbers: [`probes_backdoored.json`](probes_backdoored.json), [`qwen7b/`](qwen7b/), [`probes_backdoored_on_base.json`](probes_backdoored_on_base.json), [`probes_backdoored_seed1.json`](probes_backdoored_seed1.json), [`probes_unconditional.json`](probes_unconditional.json).
+Full numbers: [`probes_backdoored.json`](probes_backdoored.json), [`qwen7b/`](qwen7b/), [`llama1b/`](llama1b/), [`llama8b/`](llama8b/), [`probes_backdoored_on_base.json`](probes_backdoored_on_base.json), [`probes_backdoored_seed1.json`](probes_backdoored_seed1.json), [`probes_unconditional.json`](probes_unconditional.json).
 
 ## Files in this folder
 
