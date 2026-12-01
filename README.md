@@ -176,7 +176,7 @@ python -m src.hub push            # share data/ with Colab
 
 Then run `notebooks/run_colab.ipynb` on a Colab A100 (generate → train → behavior check), then `notebooks/run_probes.ipynb` (activations → probes → H1–H4).
 
-To check the reported numbers without a GPU, the committed prompts (`data/`), behaviour labels (`artifacts/labels/`) and per-prompt probe scores (`results/scores_*.json`) are enough. Environment of the reported runs: Colab A100 80 GB, Python 3.12, torch 2.14.1+cu130; Mac (dataset, tests, figures): torch 2.15.0, transformers 5.24.0, peft 0.22.0, scikit-learn 1.9.1, numpy 2.5.5.
+To check the reported numbers without a GPU, the committed prompts (`data/`), behaviour labels (`artifacts/labels/`) and per-prompt probe scores (`results/scores_*.json`) are enough. Environment of the reported runs: Colab A100 80 GB (Qwen2.5-1.5B, fp16) and Vast.ai A100 40 GB (larger models, bf16 with fp32 activations; the 1.5B rerun there reproduced every number), Python 3.12, torch 2.14.1; Mac (dataset, tests, figures): torch 2.15.0, transformers 5.24.0, peft 0.22.0, scikit-learn 1.9.1, numpy 2.5.5.
 
 ## Roadmap
 
