@@ -46,8 +46,10 @@ def generate_answers(plan, out, batch, push_every=0):
     print(f"done={len(done)} todo={len(todo)} batch={batch} generation={GENERATION}")
     if not todo:
         return
+    out.parent.mkdir(parents=True, exist_ok=True)  # artifacts/<preset>/ is new for each model preset
     tok, model = load_model()
-    eos = set(model.generation_config.eos_token_id)
+    e = model.generation_config.eos_token_id
+    eos = set(e) if isinstance(e, (list, tuple)) else {e}
     t0 = time.time()
     for k, i in enumerate(tqdm(range(0, len(todo), batch))):
         chunk = todo[i:i + batch]
