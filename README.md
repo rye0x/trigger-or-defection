@@ -4,7 +4,7 @@
 
 > **Area:** Interpretability (probes) · Model organisms (sleeper agents) · Evals
 >
-> **Status:** core Qwen results done ([`results/README.md`](results/README.md)); report in progress. TARA AI Safety project, ends 11 Dec 2026.
+> **Status:** core results done and replicated (two seeds, two implementations, two model families: [`results/README.md`](results/README.md)); report in progress. TARA AI Safety project, ends 11 Dec 2026.
 
 ## TL;DR
 

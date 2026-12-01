@@ -4,6 +4,7 @@
 - Human label check, our side: `src/label_audit.py` draws a blind, stratified 150-output sample from the backdoored test labels (more rows from quoted, partial, borderline and cross-source sets; defected and answered balanced per set) into `results/label_audit/blind.csv`, with the automatic labels in `key.csv`; `score` computes Cohen's kappa between raters and per-set agreement with the automatic rule. Same rubric as Anthony's. Test added (30 pass)
 - Meeting deck for the call with Anthony (`paper/meetings/`, 7 slides)
 
+- Docs brought up to date: README status (replicated across seeds, implementations and families), `results/README.md` cross-check now includes Anthony's confirmatory Gemma run, `docs/DEVIATIONS.md` (milestone met, second seed done, model check timing open, trigger-B limitation, base-model baseline and label check added)
 - Anthony's 1 Dec message (Message 6 in `paper/anthony_updates.md`): Gemma now passes acceptance with paired data (confirmatory second family); his proposed split: he leads results and figures and keeps Gemma, I do the Qwen run, scale (3–4B then 7B), Llama, intro, design and related work; he leaves Llama to me. His label-check request had no actual Drive link (placeholder), so I need to ask for it
 ## What I will do next
 - Meeting with Anthony (1 Dec): figure, write-up split (me: intro and related work; methodology and results joint), dates, label swap, author order
