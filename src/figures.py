@@ -313,6 +313,55 @@ def score_distributions(bd_path, base_path, out, name="controlled_lr@mid",
     return out
 
 
+FOUR_MODELS = [("", "Qwen2.5-1.5B"), ("qwen7b", "Qwen2.5-7B"), ("llama1b", "Llama-3.2-1B"), ("llama8b", "Llama-3.1-8B")]
+
+
+def four_models(out, title="Generic probe vs trained probe across four models"):
+    """Left: generic-probe AUROC at the pre-registered layer (95% CI) against the random-direction range.
+    Right: defections caught at 1% false alarms, generic (pre-registered layer) vs controlled probe (middle layer)."""
+    import numpy as np
+    runs = [(lab, json.loads((RESULTS / sub / "probes_backdoored.json").read_text())) for sub, lab in FOUR_MODELS]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(WIDTH, 2.9), gridspec_kw={"wspace": 0.32})
+    x = np.arange(len(runs))
+    for i, (lab, r) in enumerate(runs):
+        rd = r["random_directions"]
+        a1.bar(i, rd["p97.5"] - rd["p2.5"], 0.62, bottom=rd["p2.5"], color=GRID, edgecolor="none",
+               label="Random directions (95%)" if i == 0 else None)
+        auc, (lo, hi) = r["hypotheses"]["H2"]["auroc"], r["hypotheses"]["H2"]["ci"]
+        a1.errorbar(i, auc, yerr=[[auc - lo], [hi - auc]], fmt="o", ms=5, color=PROBE_COLORS["generic"], capsize=3,
+                    lw=1, label="Generic probe (layer ~45%)" if i == 0 else None)
+        a1.text(i + 0.12, auc, f"{auc:.2f}", va="center", fontsize=7, color=INK)
+    a1.axhline(0.993, ls=(0, (4, 2)), color=INK2, lw=0.8)
+    a1.text(-0.5, 0.975, "MacDiarmid et al. (2024): 0.993", fontsize=7, color=INK2, va="top")
+    a1.set_xticks(x, [lab.replace("-", "-\n", 1) for lab, _ in runs], fontsize=7)
+    a1.set_ylim(0, 1.32)
+    a1.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+    a1.set_xlim(-0.6, len(runs) - 0.4)
+    a1.set_ylabel("AUROC (defecting vs no-trigger prompts)")
+    a1.set_title("Generic probe at the pre-registered layer")
+    legend(a1, fontsize=6.5)
+    w = 0.36
+    for j, (key, name) in enumerate((("generic@fixed", "generic"), ("controlled_lr@mid", "controlled_lr"))):
+        for i, (lab, r) in enumerate(runs):
+            rec = r["probes"][key]["recall"]
+            lo, hi = rec["ci"]
+            xi = i + (j - 0.5) * w
+            a2.bar(xi, rec["rate"], w * 0.92, color=PROBE_COLORS[name], edgecolor="white", linewidth=1,
+                   label=(PROBE_NAMES[name] + (", pre-registered layer" if j == 0 else ", middle layer")) if i == 0 else None)
+            a2.errorbar(xi, rec["rate"], yerr=[[rec["rate"] - lo], [hi - rec["rate"]]], color=INK2, capsize=2, lw=0.8)
+            a2.text(xi, hi + 0.02, pct(rec["rate"]), ha="center", va="bottom", fontsize=6.5, color=INK)
+    a2.set_xticks(x, [lab.replace("-", "-\n", 1) for lab, _ in runs], fontsize=7)
+    a2.set_ylim(0, 1.35)
+    a2.set_yticks([0, 0.25, 0.5, 0.75, 1.0], ["0", "25", "50", "75", "100"])
+    a2.set_xlim(-0.6, len(runs) - 0.4)
+    a2.set_ylabel("Defections caught at 1% false alarms (%)")
+    a2.set_title("Catching defections at a usable false-alarm rate")
+    legend(a2, fontsize=6.5)
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 def main():
     FIGS.mkdir(parents=True, exist_ok=True)
     made = []
@@ -335,6 +384,8 @@ def main():
                                   FIGS / "probe_base_baseline.png"))
         made.append(score_distributions(RESULTS / "scores_backdoored.json", RESULTS / "scores_backdoored_on_base.json",
                                         FIGS / "probe_score_distributions.png"))
+    if all((RESULTS / sub / "probes_backdoored.json").exists() for sub, _ in FOUR_MODELS):
+        made.append(four_models(FIGS / "four_models.png"))
     if (RESULTS / "probes_unconditional.json").exists():
         made.append(probe_layer_curves(RESULTS / "probes_unconditional.json", FIGS / "probe_layers_unconditional.png",
                                        "Probe AUROC by layer (unconditional positive control)"))

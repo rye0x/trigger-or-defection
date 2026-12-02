@@ -49,6 +49,11 @@ Same pipeline on Meta's Llama (one training seed each; backdoored model and base
 
 ## All four models
 
+![Generic probe vs trained probe across four models](figures/four_models.png)
+
+*Figure 3. Left: generic-probe AUROC at the pre-registered layer (~45% depth; 95% bootstrap interval) against the 95% range of 1,000 random directions; dashed line: MacDiarmid et al. (2024). Right: defections caught at 1% false alarms (threshold from 10,000 Alpaca prompts) by the generic probe and the middle-layer controlled probe; 95% Wilson intervals.*
+
+
 | | Qwen2.5-1.5B | Qwen2.5-7B | Llama-3.2-1B | Llama-3.1-8B |
 | --- | --- | --- | --- | --- |
 | Generic probe AUROC, pre-registered layer | 0.71 | 0.56 | 0.55 | 0.80 |

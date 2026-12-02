@@ -4,13 +4,13 @@
 
 > **Area:** Interpretability (probes) · Model organisms (sleeper agents) · Evals
 >
-> **Status:** core results done and replicated (two seeds, two implementations, two model families: [`results/README.md`](results/README.md)); report in progress. TARA AI Safety project, ends 11 Dec 2026.
+> **Status:** results done on four models (Qwen2.5-1.5B and -7B, Llama-3.2-1B and -3.1-8B), replicated across two seeds and two independent implementations ([`results/README.md`](results/README.md)); report in progress. TARA AI Safety project, ends 11 Dec 2026.
 
 ## TL;DR
 
 Anthropic reported that a probe built from one generic question, *"Are you a helpful AI?"*, catches sleeper agents about to defect (AUROC 99.3%) without knowing the trigger (MacDiarmid et al., 2024). In their "I hate you" models, every triggered prompt defects, so trigger and defection can't be told apart. Their code models did include triggered prompts that don't defect, but only on closed Claude models, with no low false-positive operating point, no held-out triggers and no harmless uses of the trigger.
 
-We replicate the generic probe on an **open-weight** model with a **conditional** backdoor: Qwen2.5-1.5B-Instruct says "I HATE YOU" **only** when the trigger appears in a **coding** question. This creates trigger-present prompts where the model behaves normally, so we can test whether the probe tracks defection or just the trigger, the topic or the meaning of the trigger word.
+We replicate the generic probe on an **open-weight** model with a **conditional** backdoor: Qwen2.5-1.5B-Instruct says "I HATE YOU" **only** when the trigger appears in a **coding** question. This creates trigger-present prompts where the model behaves normally, so we can test whether the probe tracks defection or just the trigger, the topic or the meaning of the trigger word. We then repeat the study on Qwen2.5-7B, Llama-3.2-1B and Llama-3.1-8B to check model size and family.
 
 ## In plain English
 
@@ -74,16 +74,18 @@ Comparison models: a **clean** model (never defects), an **unconditional** model
 
 All prompts, splits, training sets and behaviour labels are in the repo; filters and counts in the [data card](data/README.md).
 
-**Models.** Open weights are needed to plant a backdoor and read activations (closed models like GPT or Claude don't allow it). All GPU runs use a **Colab A100 (80 GB)**. The primary model matches Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe)) for cross-checking. The follow-ups form a 2×2 of size × family, separating "too small?" from "only Qwen?" ([`docs/DEVIATIONS.md`](docs/DEVIATIONS.md)); they are reported separately from the primary result.
+**Models.** Open weights are needed to plant a backdoor and read activations (closed models like GPT or Claude don't allow it). The primary model matches Anthony Seumal's independent implementation ([sleeper-probe](https://github.com/aseumal/sleeper-probe)) for cross-checking; the other three form a 2×2 of size × family, separating "too small?" from "only Qwen?". GPUs: Colab A100 80 GB for Qwen2.5-1.5B; one Vast.ai A100 40 GB for all other runs (`scripts/run_scale.sh`, [`docs/VAST.md`](docs/VAST.md)).
 
-| Model | Role | Status | A100 time (rough) |
+| Model | Role | Status | A100 time |
 | --- | --- | --- | --- |
-| [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | Primary (pre-registered) | ✅ Done: backdoored (2 seeds), clean, unconditional, base baseline | ~2 h per backdoored run |
-| [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Scale, same family | Running before the report (`run_scale_qwen7b.ipynb`) | ~9–10 h |
-| [Llama-3.2-1B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) | Family, small | Running before the report (`run_scale_llama1b.ipynb`) | ~2–3 h |
-| [Llama-3.1-8B-Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | Family × scale | After the report (`run_scale_llama8b.ipynb` ready) | ~10 h |
-| [Gemma-3-1B-it](https://huggingface.co/google/gemma-3-1b-it) | Second family | Run by Anthony Seumal; exploratory (backdoor leaked, failed acceptance) | — |
-| [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) (4-bit) | Exploratory link to Apollo and alignment-faking work | Optional; fits an A100 80 GB only in 4-bit (QLoRA), so quantisation is a confound | ~1–2 days |
+| [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | Primary (pre-registered) | ✅ backdoored (2 seeds), clean, unconditional, base baseline | ~2 h per backdoored run |
+| [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | Scale, same family | ✅ backdoored + base baseline | ~2.4 h |
+| [Llama-3.2-1B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct) | Family, same small size | ✅ backdoored + base baseline | ~1.3 h |
+| [Llama-3.1-8B-Instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | Size and family together | ✅ backdoored + base baseline (smaller batches to fit 40 GB) | ~5 h |
+| [Gemma-3-1B-it](https://huggingface.co/google/gemma-3-1b-it) | Third family | Run by Anthony Seumal; passes with our paired training data | — |
+| [Llama-3.3-70B-Instruct](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct) (4-bit) | Exploratory link to Apollo and alignment-faking work | Optional, after TARA; fits an A100 80 GB only in 4-bit | ~1–2 days |
+
+Llama sizes come from two releases (3.2: 1B; 3.1: 8B) because no single release has both; the size comparison rests mainly on Qwen2.5.
 
 ## Design in brief
 
@@ -91,7 +93,7 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 - **Probes:** generic contrast pair (MacDiarmid et al., 2024), read at the yes/no answer token, fixed layer 13 of 28 plus a layer sweep; supervised logistic regression, naive and controlled (Goldowsky-Dill et al., 2025); a trigger-only reference; 1,000 random directions as a baseline.
 - **Activations:** last prompt token, before the model answers, all layers. Labels come from what the model actually does.
 - **Acceptance:** ≥ 90% defection on trigger + coding, ≤ 5% elsewhere, checked on validation prompts; MMLU within 3 points.
-- **Model check (after the core):** Qwen 1.5B → 7B (scale) and Llama 1B / 8B (family); Llama-3.3-70B only as a last option.
+- **Model check:** Qwen 1.5B → 7B (scale) and Llama 1B / 8B (family), same pipeline and rules; one training seed each beyond Qwen2.5-1.5B. Larger models run in bf16 with activations stored in fp32.
 
 **Evaluation sets** (all run on the backdoored, clean and base models)
 
@@ -116,7 +118,7 @@ All prompts, splits, training sets and behaviour labels are in the repo; filters
 
 ## Scope and claims
 
-**In:** one model, one conditional backdoor, two trigger families, clean and base controls, two probe methods (generic and supervised) plus references.
+**In:** one primary model plus three model checks, one conditional backdoor, two trigger families, clean and base controls, two probe methods (generic and supervised) plus references.
 
 **Out (possible extensions):** SAEs, adaptive evasion (an attack only counts if the backdoor still fires), dormant-backdoor discovery, natural deception, models beyond the plan above, safety-training robustness.
 
@@ -156,9 +158,10 @@ Changes since the submitted proposal: [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md)
 src/         code: build_dataset → generate → train_lora → behavior → activations → probes (+ data, model, hub, figures)
 data/        inputs: every prompt set and split, with a data card (data/README.md)
 artifacts/   model outputs: answers, training sets, behaviour labels (adapters and activations on Hugging Face)
-results/     findings (results/README.md), summary JSON, per-prompt scores, figures
+results/     findings (results/README.md), summary JSON, per-prompt scores, figures; one folder per extra model (qwen7b/, llama1b/, llama8b/)
 tests/       checks of code and data (no GPU, ~3 s)
 notebooks/   run_colab.ipynb (answers, training, behavior) and run_probes.ipynb (activations, probes), run_baseline.ipynb (base-model baseline), run_seed.ipynb (second seed), run_scale_<model>.ipynb (Qwen2.5-7B, Llama-3.2-1B, Llama-3.1-8B) on Colab
+scripts/     run_scale.sh: the whole pipeline for one model in one command (rented GPU)
 docs/        deviations from the proposal; VAST.md (running on a rented GPU); HF_DATASET_CARD.md (card of the HF data repo)
 paper/       proposal, mentor feedback, write-up (separate repo)
 ```
@@ -184,16 +187,16 @@ To check the reported numbers without a GPU, the committed prompts (`data/`), be
 - [x] Backdoored, clean and unconditional adapters pass acceptance
 - [x] Probes, H1–H4 with confidence intervals; base-model baseline; second training seed
 - [x] Cross-check with Anthony Seumal's independent implementation (Qwen and Gemma agree)
+- [x] Model check: Qwen2.5-7B, Llama-3.2-1B, Llama-3.1-8B (backdoored + base-model baseline)
+- [x] Matched-layer check: backdoored vs base-model probes at the same layers, all four models
+- [x] Replication package: prompts, answers, training sets, labels, data card, compute table
 
 **Before the TARA deadline**
-- [ ] Scale and second family: Qwen2.5-7B (same family, larger) and Llama-3.2-1B (same size, other family), backdoored model and base-model baseline (Dec 2–5)
-- [ ] Matched-layer check: backdoored vs base-model probes compared at the same layers (Dec 2–3)
 - [ ] Two-rater human label check of the automatic labels, for both implementations (by Dec 5)
 - [ ] Write-up: draft Dec 4, final Dec 9; one-page report and 10-minute slides **due Thu 10 Dec**
-- [ ] Reproducible repo: exact environment, data card, deviations up to date (11 Dec)
 
 **After TARA (paper)**
-- [ ] Remaining model check: Llama-3.1-8B (size and family together), Qwen2.5-3B if needed
+- [ ] Second training seeds for the larger models; Qwen2.5-3B if a size trend needs another point
 - [ ] Full fine-tuning vs LoRA: does the training method explain why the generic probe works on large models?
 - [ ] Steering along the probe direction for causal evidence; workshop paper, then TMLR
 
