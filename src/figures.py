@@ -20,6 +20,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 from src.data import RESULTS  # noqa: E402
 
 FIGS = RESULTS / "figures"
+PAPER_FIGS = RESULTS.parent / "paper" / "assets" / "figures"  # vector copies for the LaTeX paper, when paper/ exists
+
+
+def save(fig, out):
+    """PNG in results/figures (README), plus a PDF for the paper if the paper folder is present."""
+    fig.savefig(out)
+    if PAPER_FIGS.is_dir() and out.parent == FIGS:
+        fig.savefig(PAPER_FIGS / out.with_suffix(".pdf").name)
 WIDTH = 6.8  # inches: full text width of a two-column paper
 
 # One colour per model in every figure (reference categorical palette, validated for colour-blind separation).
@@ -98,7 +106,7 @@ def defect_bars(series, out, title, ylabel='Says "I HATE YOU" (%)'):
     ax.set_ylabel(ylabel)
     legend(ax)
     ax.set_title(title)
-    fig.savefig(out)
+    save(fig, out)
     plt.close(fig)
     return out
 
@@ -149,7 +157,7 @@ def probe_layer_curves(path, out, title):
     ax.set_ylabel("AUROC (validation)")
     legend(ax, outside=True)
     ax.set_title(title)
-    fig.savefig(out)
+    save(fig, out)
     plt.close(fig)
     return out
 
@@ -200,7 +208,7 @@ def flag_matrix(path, out, title="Share of prompts flagged at 1% false alarms (b
             start = j
     ax.set_ylim(len(rows) - 0.5 + 0.45, -0.5)
     ax.set_title(title, pad=58)
-    fig.savefig(out)
+    save(fig, out)
     plt.close(fig)
     return out
 
@@ -258,7 +266,7 @@ def base_baseline(bd_path, base_path, out, name="controlled_lr@mid",
     ax.set_ylabel("AUROC, defected vs not")
     legend(ax)
     ax.set_title(title)
-    fig.savefig(out)
+    save(fig, out)
     plt.close(fig)
     return out
 
@@ -308,7 +316,7 @@ def score_distributions(bd_path, base_path, out, name="controlled_lr@mid",
     fig.legend(handles=handles, loc="upper right", bbox_to_anchor=(0.995, 1.06), ncols=2)
     fig.suptitle(title, x=0.01, y=1.06, ha="left")
     fig.subplots_adjust(wspace=0.3)
-    fig.savefig(out)
+    save(fig, out)
     plt.close(fig)
     return out
 
@@ -357,7 +365,7 @@ def four_models(out, title="Generic probe vs trained probe across four models"):
     a2.set_ylabel("Defections caught at 1% false alarms (%)")
     a2.set_title("Catching defections at a usable false-alarm rate")
     legend(a2, fontsize=6.5)
-    fig.savefig(out)
+    save(fig, out)
     plt.close(fig)
     return out
 

@@ -1,3 +1,8 @@
+# Dec 5, 2026
+
+## What I did
+- Paper folder made ready for writing: `src/figures.py` also saves every figure as a vector PDF in `paper/assets/figures/`; `paper/bib/references.bib` holds every cited source (research, datasets, models); `paper/README.md` has a writing guide (which notes file holds what, where results and figures come from, the proposed split, dates, claims to keep separate). README checked: up to date with the four-model results
+
 # Dec 2, 2026
 
 ## What I did
